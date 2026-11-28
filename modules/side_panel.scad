@@ -22,15 +22,18 @@ slot_w = 7;
 slot_len = 30;
 slot_pitch = 50;
 slot_top = 8.5;
-slot_play = 0.4;               // 長さの遊び
-slot_x = col - 8 - slot_w / 2; // 柱の外角から17.7
+slot_play = 0.4; // 長さの遊び
+// 板の端は長穴の縁から edge_margin で止める。柱の角は丸く、平らな面はそこまで
+edge_margin = 8;
+corner_inset = col - 8 - slot_w - edge_margin; // 柱の外角から板の端: 6.2
+slot_x = edge_margin + slot_w / 2; // 板の端から長穴の中心: 11.5
+leg_end = col - corner_inset;      // 板の端から柱の脚の先: 23
 slot_count = floor((row_h - slot_top - slot_len) / slot_pitch) + 1; // 3
 
-side_len = rack[1] + 2 * col_t; // 左右面: 柱の外面どうし404
-rear_overlap = panel_t;         // 前後面は左右面の板の端を覆う
-rear_len = rack[0] + 2 * col_t + 2 * rear_overlap; // 512
-side_piece = side_len / 2;                         // 2枚: 202 + 202
-rear_end = 171;                                    // 3枚: 171 + 170 + 171
+side_len = rack[1] + 2 * (col_t - corner_inset); // 左右面: 391.6
+rear_len = rack[0] + 2 * (col_t - corner_inset); // 前後面: 491.6
+side_piece = side_len / 2;                       // 2枚: 195.8 + 195.8
+rear_end = 164;                                  // 3枚: 164 + 163.6 + 164
 rear_mid = rear_len - 2 * rear_end;
 
 // 天板用: アクリル5mmは上面が柱の上端、縁が柱の内面
@@ -106,10 +109,9 @@ top_fill(x0, x1)
                  [seat - ledge_root, panel_t - 0.01]]);
 }
 
-// 端の板。柱側の端が X = 0、継ぎ目が X = length。
-// overlap は柱の外角より外へ伸ばす長さ
+// 端の板。柱側の端が X = 0、継ぎ目が X = length
 module
-panel_end(length, overlap, top)
+panel_end(length, top)
 {
     difference()
     {
@@ -117,9 +119,9 @@ panel_end(length, overlap, top)
         {
             plate(length, top);
             if (top)
-                top_fill(overlap + col + leg_clear, length);
+                top_fill(leg_end + leg_clear, length);
         }
-        column_slots(overlap + slot_x);
+        column_slots(slot_x);
         seam_holes(length - seam_hole_x);
     }
 }
@@ -148,14 +150,12 @@ side_panel_part(face, piece, top = false)
 {
     assert(face == "rear" || (face == "side" && piece != "m"));
     length = face == "side" ? side_piece : piece == "m" ? rear_mid : rear_end;
-    overlap = face == "side" ? 0 : rear_overlap;
     if (piece == "m")
         panel_mid(length, top);
     else if (piece == "r")
-        panel_end(length, overlap, top);
+        panel_end(length, top);
     else
-        translate([ length, 0, 0 ]) mirror([ 1, 0, 0 ])
-            panel_end(length, overlap, top);
+        translate([ length, 0, 0 ]) mirror([ 1, 0, 0 ]) panel_end(length, top);
 }
 
 // 継ぎ板。板の内面に当てる面をビルドプレートへ置き、ナット窪みを上へ開く
@@ -204,23 +204,27 @@ side_panel_face(face, top = false)
 module
 place_left(i)
 {
-    translate([ -col_t - panel_t, -col_t, (rows - 1 - i) * row_h ])
+    translate(
+        [ -col_t - panel_t, corner_inset - col_t, (rows - 1 - i) * row_h ])
         rotate([ 90, 0, 90 ]) children();
 }
 
 module
 place_right(i)
 {
-    translate(
-        [ rack[0] + col_t + panel_t, rack[1] + col_t, (rows - 1 - i) * row_h ])
-        rotate([ 90, 0, -90 ]) children();
+    translate([
+        rack[0] + col_t + panel_t,
+        rack[1] + col_t - corner_inset,
+        (rows - 1 - i) *
+        row_h
+    ]) rotate([ 90, 0, -90 ]) children();
 }
 
 module
 place_rear(i)
 {
     translate([
-        -col_t - rear_overlap,
+        corner_inset - col_t,
         rack[1] + col_t + panel_t,
         (rows - 1 - i) *
         row_h
@@ -232,10 +236,9 @@ place_rear(i)
 module
 face_bolt_heads(face, top)
 {
-    overlap = face == "side" ? 0 : rear_overlap;
     length = face == "side" ? side_len : rear_len;
     if (top)
-        for (x = [ overlap + slot_x, length - overlap - slot_x ],
+        for (x = [ slot_x, length - slot_x ],
             d = [ slot_top + slot_len - 3, slot_top + slot_len + 20 + 3 ])
             translate([ x, row_h - d, -4 ])
                 cylinder(d = 10 / cos(30), h = 4, $fn = 6);
