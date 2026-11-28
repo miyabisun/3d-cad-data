@@ -12,7 +12,8 @@ col = 29.2;
 col_t = 2;
 
 panel_t = 4;
-edge_chamfer = 1; // 外面の縦の辺（左右の端）。印刷時の底なので45度
+edge_chamfer =
+    1; // 外面の縦の辺（左右の端）と天板用の上端。印刷時の底なので45度
 row_h = 150; // 段の高さ。長穴3個分
 rows = 6;    // 柱の長穴18個を3個ずつ
 
@@ -59,12 +60,13 @@ splice_size = [
 splice_y = seam_hole_y[0] - splice_margin; // 段の下端から継ぎ板の下端
 
 module
-plate(length)
+plate(length, top)
 {
     c = edge_chamfer;
     hull()
     {
-        translate([ c, 0, 0 ]) cube([ length - 2 * c, row_h, c ]);
+        translate([ c, 0, 0 ])
+            cube([ length - 2 * c, row_h - (top ? c : 0), c ]);
         translate([ 0, 0, c ]) cube([ length, row_h, panel_t - c ]);
     }
 }
@@ -113,7 +115,7 @@ panel_end(length, overlap, top)
     {
         union()
         {
-            plate(length);
+            plate(length, top);
             if (top)
                 top_fill(overlap + col + leg_clear, length);
         }
@@ -130,7 +132,7 @@ panel_mid(length, top)
     {
         union()
         {
-            plate(length);
+            plate(length, top);
             if (top)
                 top_fill(0, length);
         }
