@@ -12,9 +12,9 @@ col = 29.2;
 col_t = 2;
 
 panel_t = 4;
-edge_chamfer = 1; // 外面の外周。印刷時の底なので45度
-row_h = 150;      // 段の高さ。長穴3個分
-rows = 6;         // 柱の長穴18個を3個ずつ
+edge_chamfer = 1; // 外面の縦の辺（左右の端）。印刷時の底なので45度
+row_h = 150; // 段の高さ。長穴3個分
+rows = 6;    // 柱の長穴18個を3個ずつ
 
 // 柱の長穴7×30。自由端から縁まで8、柱の上端から最初の長穴まで8.5、穴間20
 slot_w = 7;
@@ -64,7 +64,7 @@ plate(length)
     c = edge_chamfer;
     hull()
     {
-        translate([ c, c, 0 ]) cube([ length - 2 * c, row_h - 2 * c, c ]);
+        translate([ c, 0, 0 ]) cube([ length - 2 * c, row_h, c ]);
         translate([ 0, 0, c ]) cube([ length, row_h, panel_t - c ]);
     }
 }

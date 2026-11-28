@@ -29,11 +29,11 @@ FACES = {
     "side": (404, 0, [("r", 0, 202), ("l", 202, 202)]),
     "rear": (512, 4, [("r", 0, 171), ("m", 171, 170), ("l", 341, 171)]),
 }
-# 断面 (Y, Z)。外面の外周は1mmの45度。
-PLATE = [(1, 0), (H - 1, 0), (H, 1), (H, 4), (0, 4), (0, 1)]
+# 断面 (Y, Z)。上下の辺は面取りせず、段どうしを隙間なく重ねる。
+PLATE = [(0, 0), (H, 0), (H, 4), (0, 4)]
 # 天板用: 上端から5.2までの隙間埋め (柱の板厚2より0.4薄い1.6)、その下にアクリルの受け (柱の内面から8奥のZ=14まで)。
 # 受けは先端の厚さ3・根元8で、先端の上角を1mm落とす。
-TOP = [(1, 0), (H - 1, 0), (H, 1), (H, 5.6), (H - 5.2, 5.6), (H - 5.2, 13), (H - 6.2, 14), (H - 8.2, 14), (H - 13.2, 4), (0, 4), (0, 1)]
+TOP = [(0, 0), (H, 0), (H, 5.6), (H - 5.2, 5.6), (H - 5.2, 13), (H - 6.2, 14), (H - 8.2, 14), (H - 13.2, 4), (0, 4)]
 
 
 def profile(stl, work, x, expected):
@@ -48,7 +48,9 @@ def check_piece(stl, work, piece, length, overlap, top):
     near(bounds(closed_mesh(stl)), (0, length, 0, H, 0, 14 if top else T))
     # 外面を下にして印刷する。下を向いて45度より寝た面は無い。
     assert overhangs(stl) == set(), overhangs(stl)
-    loop_at(section(stl, work, "z", 0.5), (0.5, length - 0.5, 0.5, H - 0.5))
+    # 外面の縦の辺 (左右の端) だけ1mmの45度で落とす。手を縦に滑らせても角が当たらない。
+    loop_at(section(stl, work, "z", 0.5), (0.5, length - 0.5, 0, H))
+    loop_at(section(stl, work, "z", 0.02), (0.98, length - 0.98, 0, H))
 
     plan = section(stl, work, "z", 2)
     loop_at(plan, (0, length, 0, H))
