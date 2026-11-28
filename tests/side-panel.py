@@ -30,7 +30,7 @@ FACES = {
     "side": (391.6, [("r", 0, 195.8), ("l", 195.8, 195.8)]),
     "rear": (491.6, [("r", 0, 164), ("m", 164, 163.6), ("l", 327.6, 164)]),
 }
-# 断面 (Y, Z)。段どうしが接する上下の辺は面取りせず、隙間なく重ねる。
+# 断面 (Y, Z)。段どうしが接する上下の辺は面取りしない。
 PLATE = [(0, 0), (H, 0), (H, 4), (0, 4)]
 # 天板用: 上端から5.2までの隙間埋め (柱の板厚2より0.4薄い1.6)、その下にアクリルの受け (柱の内面から8奥のZ=14まで)。
 # 受けは先端の厚さ3・根元8で、先端の上角を1mm落とす。
@@ -51,10 +51,12 @@ def check_piece(stl, work, piece, length, top):
     near(bounds(closed_mesh(stl)), (0, length, 0, H, 0, 14 if top else T))
     # 外面を下にして印刷する。下を向いて45度より寝た面は無い。
     assert overhangs(stl) == set(), overhangs(stl)
-    # 外面の縦の辺 (左右の端) だけ1mmの45度で落とす。手を縦に滑らせても角が当たらない。
-    # 天板用は上端も同じく落とす。段どうしが接する辺は落とさない。
-    loop_at(section(stl, work, "z", 0.5), (0.5, length - 0.5, 0, H - 0.5 if top else H))
-    loop_at(section(stl, work, "z", 0.02), (0.98, length - 0.98, 0, H - 0.98 if top else H))
+    # 外面の面取り (1mmの45度) は露出する辺だけ: 柱側の端と、天板用の上端。
+    # パネルどうしが隣り合う辺 (左右の継ぎ目・段の境目) は落とさず、隙間なく突き合わせる。
+    left, right = {"r": (1, 0), "l": (0, 1), "m": (0, 0)}[piece]
+    for z in (0.5, 0.02):
+        inset = 1 - z
+        loop_at(section(stl, work, "z", z), (left * inset, length - right * inset, 0, H - inset if top else H))
 
     plan = section(stl, work, "z", 2)
     loop_at(plan, (0, length, 0, H))
