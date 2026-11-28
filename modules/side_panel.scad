@@ -13,7 +13,8 @@ col_t = 2;
 
 panel_t = 4;
 edge_chamfer = 1; // 外面の外周。印刷時の底なので45度
-row_h = 250;      // 段の高さ。長穴5個分
+row_h = 150;      // 段の高さ。長穴3個分
+rows = 6;         // 柱の長穴18個を3個ずつ
 
 // 柱の長穴7×30。自由端から縁まで8、柱の上端から最初の長穴まで8.5、穴間20
 slot_w = 7;
@@ -22,7 +23,7 @@ slot_pitch = 50;
 slot_top = 8.5;
 slot_play = 0.4;               // 長さの遊び
 slot_x = col - 8 - slot_w / 2; // 柱の外角から17.7
-slot_count = floor((row_h - slot_top - slot_len) / slot_pitch) + 1; // 5
+slot_count = floor((row_h - slot_top - slot_len) / slot_pitch) + 1; // 3
 
 side_len = rack[1] + 2 * col_t; // 左右面: 柱の外面どうし404
 rear_overlap = panel_t;         // 前後面は左右面の板の端を覆う
@@ -46,7 +47,7 @@ m4_d = 4.4;
 m4_nut_flat = 7.4;
 m4_nut_depth = 2.8;
 seam_hole_x = 10; // 継ぎ目から穴の中心
-seam_hole_y = [ 25, 125, 225 ];
+seam_hole_y = [ 25, 125 ];
 splice_t = 6;
 splice_margin = 8;
 splice_r = 2;
@@ -54,7 +55,7 @@ splice_size = [
     2 * (seam_hole_x + splice_margin),
     seam_hole_y[len(seam_hole_y) - 1] - seam_hole_y[0] + 2 *
     splice_margin
-];                                         // [36, 216]
+];                                         // [36, 116]
 splice_y = seam_hole_y[0] - splice_margin; // 段の下端から継ぎ板の下端
 
 module
@@ -196,37 +197,46 @@ side_panel_face(face, top = false)
             side_panel_splice();
 }
 
-// ラックの座標: 原点は手前左の柱の内角、+X = 右、+Y = 奥、Z = row_h が柱の上端
+// ラックの座標: 原点は手前左の柱の内角、+X = 右、+Y = 奥、Z = 0 が柱の下端。
+// 段 i は上から数え、i = 0 が天板用
 module
-place_left()
+place_left(i)
 {
-    translate([ -col_t - panel_t, -col_t, 0 ]) rotate([ 90, 0, 90 ]) children();
+    translate([ -col_t - panel_t, -col_t, (rows - 1 - i) * row_h ])
+        rotate([ 90, 0, 90 ]) children();
 }
 
 module
-place_right()
+place_right(i)
 {
-    translate([ rack[0] + col_t + panel_t, rack[1] + col_t, 0 ])
+    translate(
+        [ rack[0] + col_t + panel_t, rack[1] + col_t, (rows - 1 - i) * row_h ])
         rotate([ 90, 0, -90 ]) children();
 }
 
 module
-place_rear()
+place_rear(i)
 {
-    translate([ -col_t - rear_overlap, rack[1] + col_t + panel_t, 0 ])
-        rotate([ 90, 0, 0 ]) children();
+    translate([
+        -col_t - rear_overlap,
+        rack[1] + col_t + panel_t,
+        (rows - 1 - i) *
+        row_h
+    ]) rotate([ 90, 0, 0 ]) children();
 }
 
-// 面の座標で、板の外面に載るボルトの頭。柱のM6（長穴間の金属を挟む2本）と継ぎ目のM4
+// 面の座標で、板の外面に載るボルトの頭。継ぎ目のM4と、
+// 天板用の段では柱のM6（長穴間の金属を挟む2本）
 module
-face_bolt_heads(face)
+face_bolt_heads(face, top)
 {
     overlap = face == "side" ? 0 : rear_overlap;
     length = face == "side" ? side_len : rear_len;
-    for (x = [ overlap + slot_x, length - overlap - slot_x ],
-        d = [ slot_top + slot_len - 3, slot_top + slot_len + 20 + 3 ])
-        translate([ x, row_h - d, -4 ])
-            cylinder(d = 10 / cos(30), h = 4, $fn = 6);
+    if (top)
+        for (x = [ overlap + slot_x, length - overlap - slot_x ],
+            d = [ slot_top + slot_len - 3, slot_top + slot_len + 20 + 3 ])
+            translate([ x, row_h - d, -4 ])
+                cylinder(d = 10 / cos(30), h = 4, $fn = 6);
     for (seam = face_seams(face), s = [ -1, 1 ], y = seam_hole_y)
         translate([ seam + s * seam_hole_x, y, -2.4 ])
             cylinder(d = 9.4, h = 2.4, $fn = 48);
@@ -235,31 +245,35 @@ face_bolt_heads(face)
 module
 rack_mock()
 {
-    z0 = -40;
+    height = rows * row_h;
     for (mx = [ 0, 1 ], my = [ 0, 1 ])
-        translate([ mx * rack[0], my * rack[1], z0 ]) mirror([ mx, 0, 0 ])
+        translate([ mx * rack[0], my * rack[1], 0 ]) mirror([ mx, 0, 0 ])
             mirror([ 0, my, 0 ]) translate([ -col_t, -col_t, 0 ]) difference()
         {
-            cube([ col, col, row_h - z0 ]);
-            translate([ col_t, col_t, -1 ]) cube([ col, col, row_h - z0 + 2 ]);
+            cube([ col, col, height ]);
+            translate([ col_t, col_t, -1 ]) cube([ col, col, height + 2 ]);
         }
-    translate([ 0, 0, row_h - acrylic_t ])
+    translate([ 0, 0, height - acrylic_t ])
         cube([ rack[0], rack[1], acrylic_t ]);
-    place_left() face_bolt_heads("side");
-    place_right() face_bolt_heads("side");
-    place_rear() face_bolt_heads("rear");
+    for (i = [0:rows - 1]) {
+        place_left(i) face_bolt_heads("side", i == 0);
+        place_right(i) face_bolt_heads("side", i == 0);
+    }
+    place_rear(0) face_bolt_heads("rear", true);
 }
 
-// 左右面と奥の面へ天板用の段を付けた状態。印刷しない
+// 左右面へ6段、奥の面へ天板用の段だけを付けた状態。印刷しない
 module
 side_panel_assembly(material = "all")
 {
     if (material == "all" || material == "primary")
         color("white")
         {
-            place_left() side_panel_face("side", top = true);
-            place_right() side_panel_face("side", top = true);
-            place_rear() side_panel_face("rear", top = true);
+            for (i = [0:rows - 1]) {
+                place_left(i) side_panel_face("side", top = i == 0);
+                place_right(i) side_panel_face("side", top = i == 0);
+            }
+            place_rear(0) side_panel_face("rear", top = true);
         }
     if (material == "all" || material == "secondary")
         color("dimgray") rack_mock();
