@@ -1,0 +1,266 @@
+use <bolts.scad>
+
+// スチールラック500×400の外側に貼る厚さ4mmのパネル。
+// 座標は印刷の向き: X = 面に沿う横、Y = 使用時の上、Z = 0
+// が外面（ビルドプレート）、 +Z がラックの内側。外から見ると X
+// の左右が逆になるので、柱側の端を X = 0 に置いた
+// 端の板が「外から見て右」。左はその鏡像。
+// 柱は90cm材（断面29.2角・板厚2）、柱の内角どうしは500×400。天板用は上端が柱の上端。
+
+rack = [ 500, 400 ];
+col = 29.2;
+col_t = 2;
+
+panel_t = 4;
+edge_chamfer = 1; // 外面の外周。印刷時の底なので45度
+row_h = 250;      // 段の高さ。長穴5個分
+
+// 柱の長穴7×30。自由端から縁まで8、柱の上端から最初の長穴まで8.5、穴間20
+slot_w = 7;
+slot_len = 30;
+slot_pitch = 50;
+slot_top = 8.5;
+slot_play = 0.4;               // 長さの遊び
+slot_x = col - 8 - slot_w / 2; // 柱の外角から17.7
+slot_count = floor((row_h - slot_top - slot_len) / slot_pitch) + 1; // 5
+
+side_len = rack[1] + 2 * col_t; // 左右面: 柱の外面どうし404
+rear_overlap = panel_t;         // 前後面は左右面の板の端を覆う
+rear_len = rack[0] + 2 * col_t + 2 * rear_overlap; // 512
+side_piece = side_len / 2;                         // 2枚: 202 + 202
+rear_end = 171;                                    // 3枚: 171 + 170 + 171
+rear_mid = rear_len - 2 * rear_end;
+
+// 天板用: アクリル5mmは上面が柱の上端、縁が柱の内面
+acrylic_t = 5;
+seat_drop = 0.2;  // 受け面をアクリルの下面から下げる量
+fill_clear = 0.4; // 隙間埋めとアクリルの縁の隙間
+leg_clear = 1;    // 柱の脚の先からの離れ
+ledge_reach = 8;  // 柱の内面からアクリルの下へ入る長さ
+ledge_tip = 3;
+ledge_root = 8;
+ledge_lead = 1; // 先端の上角。たわんだ板の下へ差し込む
+
+// 継ぎ目: 内側の継ぎ板へ外からM4×10。板4 + 通し3.2 + ナット窪み2.8
+m4_d = 4.4;
+m4_nut_flat = 7.4;
+m4_nut_depth = 2.8;
+seam_hole_x = 10; // 継ぎ目から穴の中心
+seam_hole_y = [ 25, 125, 225 ];
+splice_t = 6;
+splice_margin = 8;
+splice_r = 2;
+splice_size = [
+    2 * (seam_hole_x + splice_margin),
+    seam_hole_y[len(seam_hole_y) - 1] - seam_hole_y[0] + 2 *
+    splice_margin
+];                                         // [36, 216]
+splice_y = seam_hole_y[0] - splice_margin; // 段の下端から継ぎ板の下端
+
+module
+plate(length)
+{
+    c = edge_chamfer;
+    hull()
+    {
+        translate([ c, c, 0 ]) cube([ length - 2 * c, row_h - 2 * c, c ]);
+        translate([ 0, 0, c ]) cube([ length, row_h, panel_t - c ]);
+    }
+}
+
+module
+column_slots(x)
+{
+    for (i = [0:slot_count - 1])
+        translate([ x, row_h - slot_top - slot_len / 2 - i * slot_pitch, -0.1 ])
+            linear_extrude(panel_t + 0.2) hull() for (s = [ -1, 1 ])
+                translate([ 0, s * (slot_len + slot_play - slot_w) / 2 ])
+                    circle(d = slot_w, $fn = 48);
+}
+
+module
+seam_holes(x)
+{
+    for (y = seam_hole_y)
+        translate([ x, y, -0.1 ])
+            cylinder(d = m4_d, h = panel_t + 0.2, $fn = 48);
+}
+
+// 天板用の肉: 上端の隙間埋めと、その下でアクリルを受ける棚。断面は (Y, Z)
+module
+top_fill(x0, x1)
+{
+    seat = row_h - acrylic_t - seat_drop;
+    fill_z = panel_t + col_t - fill_clear;
+    ledge_z = panel_t + col_t + ledge_reach;
+    translate([ x0, 0, 0 ]) rotate([ 90, 0, 90 ]) linear_extrude(x1 - x0)
+        polygon([[row_h, panel_t - 0.01],
+                 [row_h, fill_z],
+                 [seat, fill_z],
+                 [seat, ledge_z - ledge_lead],
+                 [seat - ledge_lead, ledge_z],
+                 [seat - ledge_tip, ledge_z],
+                 [seat - ledge_root, panel_t - 0.01]]);
+}
+
+// 端の板。柱側の端が X = 0、継ぎ目が X = length。
+// overlap は柱の外角より外へ伸ばす長さ
+module
+panel_end(length, overlap, top)
+{
+    difference()
+    {
+        union()
+        {
+            plate(length);
+            if (top)
+                top_fill(overlap + col + leg_clear, length);
+        }
+        column_slots(overlap + slot_x);
+        seam_holes(length - seam_hole_x);
+    }
+}
+
+// 中の板。両端が継ぎ目
+module
+panel_mid(length, top)
+{
+    difference()
+    {
+        union()
+        {
+            plate(length);
+            if (top)
+                top_fill(0, length);
+        }
+        seam_holes(seam_hole_x);
+        seam_holes(length - seam_hole_x);
+    }
+}
+
+// face: "side" = 左右面（奥行400・2枚）、"rear" = 前後面（横幅500・3枚）。
+// piece: 外から見て "l" / "m" / "r"
+module
+side_panel_part(face, piece, top = false)
+{
+    assert(face == "rear" || (face == "side" && piece != "m"));
+    length = face == "side" ? side_piece : piece == "m" ? rear_mid : rear_end;
+    overlap = face == "side" ? 0 : rear_overlap;
+    if (piece == "m")
+        panel_mid(length, top);
+    else if (piece == "r")
+        panel_end(length, overlap, top);
+    else
+        translate([ length, 0, 0 ]) mirror([ 1, 0, 0 ])
+            panel_end(length, overlap, top);
+}
+
+// 継ぎ板。板の内面に当てる面をビルドプレートへ置き、ナット窪みを上へ開く
+module
+side_panel_splice()
+{
+    difference()
+    {
+        linear_extrude(splice_t) translate([ splice_r, splice_r ])
+            offset(r = splice_r, $fn = 64)
+                square(splice_size - 2 * [ splice_r, splice_r ]);
+        for (x = [ splice_margin, splice_size[0] - splice_margin ],
+            y = seam_hole_y)
+            translate([ x, y - splice_y, 0 ])
+            {
+                translate([ 0, 0, -0.1 ])
+                    cylinder(d = m4_d, h = splice_t + 0.2, $fn = 48);
+                translate([ 0, 0, splice_t - m4_nut_depth ])
+                    nut_trap(m4_nut_flat, m4_nut_depth + 0.1, center = false);
+            }
+    }
+}
+
+// 以下は組立表示用。面全体を印刷の向きのまま並べ、継ぎ目へ継ぎ板を当てる
+function face_seams(face) = face == "side" ? [side_piece]
+                                           : [ rear_end, rear_end + rear_mid ];
+
+module
+side_panel_face(face, top = false)
+{
+    side_panel_part(face, "r", top);
+    if (face == "side") {
+        translate([ side_piece, 0, 0 ]) side_panel_part(face, "l", top);
+    } else {
+        translate([ rear_end, 0, 0 ]) side_panel_part(face, "m", top);
+        translate([ rear_end + rear_mid, 0, 0 ])
+            side_panel_part(face, "l", top);
+    }
+    for (seam = face_seams(face))
+        translate([ seam - splice_size[0] / 2, splice_y, panel_t ])
+            side_panel_splice();
+}
+
+// ラックの座標: 原点は手前左の柱の内角、+X = 右、+Y = 奥、Z = row_h が柱の上端
+module
+place_left()
+{
+    translate([ -col_t - panel_t, -col_t, 0 ]) rotate([ 90, 0, 90 ]) children();
+}
+
+module
+place_right()
+{
+    translate([ rack[0] + col_t + panel_t, rack[1] + col_t, 0 ])
+        rotate([ 90, 0, -90 ]) children();
+}
+
+module
+place_rear()
+{
+    translate([ -col_t - rear_overlap, rack[1] + col_t + panel_t, 0 ])
+        rotate([ 90, 0, 0 ]) children();
+}
+
+// 面の座標で、板の外面に載るボルトの頭。柱のM6（長穴間の金属を挟む2本）と継ぎ目のM4
+module
+face_bolt_heads(face)
+{
+    overlap = face == "side" ? 0 : rear_overlap;
+    length = face == "side" ? side_len : rear_len;
+    for (x = [ overlap + slot_x, length - overlap - slot_x ],
+        d = [ slot_top + slot_len - 3, slot_top + slot_len + 20 + 3 ])
+        translate([ x, row_h - d, -4 ])
+            cylinder(d = 10 / cos(30), h = 4, $fn = 6);
+    for (seam = face_seams(face), s = [ -1, 1 ], y = seam_hole_y)
+        translate([ seam + s * seam_hole_x, y, -2.4 ])
+            cylinder(d = 9.4, h = 2.4, $fn = 48);
+}
+
+module
+rack_mock()
+{
+    z0 = -40;
+    for (mx = [ 0, 1 ], my = [ 0, 1 ])
+        translate([ mx * rack[0], my * rack[1], z0 ]) mirror([ mx, 0, 0 ])
+            mirror([ 0, my, 0 ]) translate([ -col_t, -col_t, 0 ]) difference()
+        {
+            cube([ col, col, row_h - z0 ]);
+            translate([ col_t, col_t, -1 ]) cube([ col, col, row_h - z0 + 2 ]);
+        }
+    translate([ 0, 0, row_h - acrylic_t ])
+        cube([ rack[0], rack[1], acrylic_t ]);
+    place_left() face_bolt_heads("side");
+    place_right() face_bolt_heads("side");
+    place_rear() face_bolt_heads("rear");
+}
+
+// 左右面と奥の面へ天板用の段を付けた状態。印刷しない
+module
+side_panel_assembly(material = "all")
+{
+    if (material == "all" || material == "primary")
+        color("white")
+        {
+            place_left() side_panel_face("side", top = true);
+            place_right() side_panel_face("side", top = true);
+            place_rear() side_panel_face("rear", top = true);
+        }
+    if (material == "all" || material == "secondary")
+        color("dimgray") rack_mock();
+}

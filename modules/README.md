@@ -127,3 +127,9 @@ units={4,9}から両軸端数を除く66種。端数の足はX左端・Y手前�
 
 `assets/steel-rack/500x400/` のアクリル受け3種が use する本体 `corner_acrylic_support(m6_levels, m8_foot)`。
 既定はM6を1段だけ持つ。`m6_levels` に座面からのM6中心高さを渡すと最上部用、`m8_foot = true` でゴム足用になる。
+
+## side_panel.scad
+
+`assets/steel-rack/500x400/side_panel/` が use する、ラックの外側に貼るパネル。
+`side_panel_part(face, piece, top)` が板（`face` は `"side"`・`"rear"`、`piece` は外から見た `"l"`・`"m"`・`"r"`）、
+`side_panel_splice()` が継ぎ板、`side_panel_assembly(material)` が組立表示を生成する。座標は印刷の向き。
