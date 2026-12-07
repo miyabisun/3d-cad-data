@@ -15,8 +15,8 @@ col_t = 2;
 panel_t = 4;
 // 外面の露出する辺（柱側の端と天板用の上端）の面取り。印刷時の底なので45度
 edge_chamfer = 1;
-row_h = 150; // 段の高さ。長穴3個分
-rows = 6;    // 柱の長穴18個を3個ずつ
+row_h = 50; // Height of one vertical-slot row.
+rows = 18;  // 18 slots across the 900 mm column.
 
 // 柱の長穴7×30。自由端から縁まで8、柱の上端から最初の長穴まで8.5、穴間20
 slot_w = 7;
@@ -29,7 +29,7 @@ edge_margin = 8;
 corner_inset = col - 8 - slot_w - edge_margin; // 柱の外角から板の端: 6.2
 slot_x = edge_margin + slot_w / 2; // 板の端から長穴の中心: 11.5
 leg_end = col - corner_inset;      // 板の端から柱の脚の先: 23
-slot_count = floor((row_h - slot_top - slot_len) / slot_pitch) + 1; // 3
+slot_count = floor((row_h - slot_top - slot_len) / slot_pitch) + 1; // 1
 
 side_len = rack[1] + 2 * (col_t - corner_inset); // 左右面: 391.6
 rear_len = rack[0] + 2 * (col_t - corner_inset); // 前後面: 491.6
@@ -51,8 +51,8 @@ ledge_lead = 1; // 先端の上角。たわんだ板の下へ差し込む
 m4_d = 4.4;
 m4_nut_flat = 7.4;
 m4_nut_depth = 2.8;
-seam_hole_x = 10; // 継ぎ目から穴の中心
-seam_hole_y = [ 25, 125 ];
+seam_hole_x = 10; // Center offset from seam.
+seam_hole_y = [ 10, 26 ];
 splice_t = 6;
 splice_margin = 8;
 splice_r = 2;
@@ -60,17 +60,18 @@ splice_size = [
     2 * (seam_hole_x + splice_margin),
     seam_hole_y[len(seam_hole_y) - 1] - seam_hole_y[0] + 2 *
     splice_margin
-];                                         // [36, 116]
-splice_y = seam_hole_y[0] - splice_margin; // 段の下端から継ぎ板の下端
+];                                         // [36, 32]
+splice_y = seam_hole_y[0] - splice_margin; // Splice bottom Y from row bottom.
 
 // 下の段: アクリル板を柱の外面から浮かせ、磁石を入れた足で柱へ留める。
 // ケース棚を留めるM6の頭は、柱の外面から4（柱）・2（30cm材）出る
 standoff = 6; // 柱の外面からアクリルの内面
 sheet_t = 3;
-sheet_gap = 5;                            // 柱の下端から板の下端
-sheet_h = (rows - 1) * row_h - sheet_gap; // 745。上端は天板用の段の下端
-band = slot_pitch - slot_len;             // 長穴間の金属: 20
-foot_w = leg_end;                         // 柱の平らな面: 23
+sheet_gap = 5; // Gap from column bottom to acrylic bottom.
+sheet_h =
+    (rows - 1) * row_h - sheet_gap; // 845; top aligns with bottom of top panel.
+band = slot_pitch - slot_len;       // 長穴間の金属: 20
+foot_w = leg_end;                   // 柱の平らな面: 23
 foot_bolt_y = band + slot_len / 2; // 足の下端からM4: 35。先は長穴へ逃げる
 foot_h = foot_bolt_y + 8;          // 43
 foot_r = 2;
@@ -81,7 +82,12 @@ magnet_skin = 0.8; // 磁石と柱の間に残す肉
 peg = [ 5.6, 8 ]; // 爪の幅・高さ。幅7の長穴の中で左右に0.7遊ぶ
 peg_depth = col_t + 0.4;
 peg_lead = 0.6;
-foot_slots = [ 4, 9, 14, 16 ]; // 足を掛ける長穴（上から）。一番上だけ爪つき
+foot_slots = [
+    2,
+    6,
+    11,
+    16
+]; // Column slots from top for magnet feet; top foot has hook.
 shelf_slots = [ 7, 12, 17 ]; // ケース棚を留めた長穴（上から）
 m6_head = [ 10, 4 ];         // M6の頭の二面幅・高さ
 angle_len = 295;             // 30cm材
@@ -316,15 +322,15 @@ place_rear(i)
     on_rear(panel_t) translate([ 0, (rows - 1 - i) * row_h, 0 ]) children();
 }
 
-// 面の座標で、板の外面に載るボルトの頭。継ぎ目のM4と、
-// 天板用の段では柱のM6（長穴間の金属を挟む2本）
+// Bolt heads on outer panel face: seam M4 bolts and top-slot upper/lower M6
+// bolts.
 module
 face_bolt_heads(face, top)
 {
     length = face == "side" ? side_len : rear_len;
     if (top)
         for (x = [ slot_x, length - slot_x ],
-            d = [ slot_top + slot_len - 3, slot_top + slot_len + 20 + 3 ])
+            d = [ slot_top + 3, slot_top + slot_len - 3 ])
             translate([ x, row_h - d, -4 ])
                 cylinder(d = 10 / cos(30), h = 4, $fn = 6);
     for (seam = face_seams(face), s = [ -1, 1 ], y = seam_hole_y)
@@ -442,7 +448,8 @@ lower_sheet(face)
             cylinder(d = 9.4, h = 2.4, $fn = 48);
 }
 
-// 左右面へ6段、奥の面へ天板用の段だけを付けた状態。印刷しない
+// Printed-panel assembly: 18 rows on left/right and top row on rear (display
+// only).
 module
 side_panel_assembly(material = "all")
 {

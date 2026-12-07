@@ -3,7 +3,7 @@
 
 座標は印刷の向き。X が面に沿う横、Y が使用時の上、Z=0 が外面 (ビルドプレート)、+Z がラックの内側。
 外から見ると X の左右が逆になるので、柱側の端が X=0 にある板が「外から見て右」。
-板の端は柱の長穴の縁から8mm (柱の外角から6.2手前) で止め、丸い角へ出さない。面の全長は左右面391.6、前後面491.6。段の高さは150 (長穴3個分) で、18個の長穴を6段で覆う。天板用は上端が柱の上端。
+板の端は柱の長穴の縁から8mm (柱の外角から6.2手前) で止め、丸い角へ出さない。面の全長は左右面391.6、前後面491.6。段の高さは50 (長穴1個分) で、18個の長穴を18段で覆う。天板用は上端が柱の上端。
 """
 
 import math
@@ -15,15 +15,15 @@ from stl_geometry import bounds, closed_mesh, empty_rect, inside, loop_at, near,
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets/steel-rack/500x400/side_panel"
 
-H = 150
-ROWS = 6  # 柱の長穴18個を3個ずつ
+H = 50
+ROWS = 18  # 柱の長穴18個を1個ずつ
 T = 4
 SLOT_X = 8 + 3.5  # 板の端から長穴の縁まで8、中心まで11.5
 INSET = 6.2  # 柱の外角から板の端まで: 29.2 - 8 - 7 - 8。長穴の縁から外角までは14.2あるが、角が丸く平らな面は8ほど
-SLOT_TOPS = [8.5 + 50 * i for i in range(3)]  # 柱の上端から長穴の上端まで
-M6_FROM_TOP = [35.5, 61.5]  # 天板のコーナー部品が長穴間20の金属を挟むM6
+SLOT_TOPS = [8.5]  # 柱の上端から長穴の上端まで
+M6_FROM_TOP = [11.5, 35.5]  # 天板のコーナー部品が最上段長穴の上下端へ当てるM6
 SEAM_X = 10  # 継ぎ目からM4の中心まで
-SEAM_Y = [25, 125]
+SEAM_Y = [10, 26]
 LEG = 29.2 - INSET + 1  # 柱の脚の先から1mm離して天板用の肉を始める
 # 面: (全長, [(部品, 始点, 長さ)])。始点の小さい側が外から見て右。
 FACES = {
@@ -89,12 +89,12 @@ def check_piece(stl, work, piece, length, top):
 
 
 def check_splice(stl, work):
-    near(bounds(closed_mesh(stl)), (0, 36, 0, 116, 0, 6))
+    near(bounds(closed_mesh(stl)), (0, 36, 0, 32, 0, 6))
     assert overhangs(stl) == set(), overhangs(stl)
     centers = [(x, 8 + y - SEAM_Y[0]) for x in (8, 28) for y in SEAM_Y]
     for z, (rx, ry) in [(1, (2.2, 2.2)), (3.1, (2.2, 2.2)), (3.3, (7.4 / math.sqrt(3), 3.7)), (5.9, (7.4 / math.sqrt(3), 3.7))]:
         plan = section(stl, work, "z", z)
-        outline = loop_at(plan, (0, 36, 0, 116))
+        outline = loop_at(plan, (0, 36, 0, 32))
         assert len(plan) == 5, [bounds(p) for p in plan]
         for x, y in centers:  # M4の通し4.4と、上へ開くナット窪みAF7.4×深さ2.8
             loop_at(plan, (x - rx, x + rx, y - ry, y + ry))
@@ -112,15 +112,15 @@ def environment(length, top):
     slots = "".join(f"translate([{SLOT_X},{H - t - 15},0]) linear_extrude(20) {stadium(30, 7)}" for t in SLOT_TOPS)
     column = (f"difference() {{ union() {{ translate([{-INSET},-20,{T + 0.005}]) cube([29.2,{H + 20},1.995]);"
               f" translate([{-INSET},-20,{T + 0.005}]) cube([2,{H + 20},29.2]); }} {slots} }}")
-    if top:  # コーナー部品は柱の内角から27角、アクリルの下へ67.2
-        column += f" translate([{2 - INSET},{H - 5 - 67.2},6]) cube([27,67.2,27]);"
+    if top:  # コーナー部品は柱の内角から27角、アクリルの下へ41.2
+        column += f" translate([{2 - INSET},{H - 5 - 41.2},6]) cube([27,41.2,27]);"
     ends = f"{column} translate([{length},0,0]) mirror([1,0,0]) {{ {column} }}"
     acrylic = f"translate([{2 - INSET},{H - 5},6]) cube([{length + 2 * INSET - 4},5,60]);" if top else ""
     return f"union() {{ {ends} {acrylic} }}"
 
 
 def fasteners(length, seams):
-    """柱のM6の軸 (長穴間の金属を上下から挟む2本) と、継ぎ目のM4の軸・窪みの底から5µm浮かせたナット (AF7×厚3.2)。"""
+    """柱のM6の軸 (最上段長穴の上下端へ当てる2本) と、継ぎ目のM4の軸・窪みの底から5µm浮かせたナット (AF7×厚3.2)。"""
     m6 = "".join(f"translate([{x},{H - d},-8]) cylinder(d=6,h=30,$fn=48);"
                  for x in (SLOT_X, length - SLOT_X) for d in M6_FROM_TOP)
     m4 = "".join(f"translate([{seam + s * SEAM_X},{y},-3]) cylinder(d=4,h=13,$fn=48);"
@@ -167,7 +167,7 @@ def check_face(work, stls, face, top):
 def check_assembly(work):
     """組立表示: 板 (primary) がラックの座標で柱の長穴と天板に合う位置にある。
 
-    原点は手前左の柱の内角で、Z=0が柱の下端、Z=900が上端。左右面は6段、奥の面は天板用の段だけを置く。
+    原点は手前左の柱の内角で、Z=0が柱の下端、Z=900が上端。左右面は18段、奥の面は天板用の段だけを置く。
     """
     top = ROWS * H
     source = DIR / "assembly.scad"
@@ -175,8 +175,8 @@ def check_assembly(work):
     render_many([(source, primary, ('scad_live_material="primary"',)), (source, secondary, ('scad_live_material="secondary"',))])
     # 板は柱の内角から4.2内側で止まり、ラックの角は開く。面どうしは離れるので、頂点の外形だけを測る。
     near(bounds(read_vertices(primary)), (-6, 506, 4.2, 406, 0, top))
-    slot_z = [(top - 8.5 - 50 * i - 30.2, top - 8.5 - 50 * i + 0.2) for i in range(3 * ROWS)]
-    # 左右面の板厚の中央: 18個の長穴が6段を通してピッチ50で並び、手前・奥の柱の内角から15.7。
+    slot_z = [(top - 8.5 - 50 * i - 30.2, top - 8.5 - 50 * i + 0.2) for i in range(ROWS)]
+    # 左右面の板厚の中央: 18個の長穴が18段を通してピッチ50で並び、手前・奥の柱の内角から15.7。
     for x in (-4, 504):
         cut = section(primary, work, "x", x)
         for y in (15.7, 400 - 15.7):
@@ -184,7 +184,7 @@ def check_assembly(work):
                 loop_at(cut, (y - 3.5, y + 3.5, z0, z1))
     cut = section(primary, work, "y", 404)
     for x in (15.7, 500 - 15.7):
-        for z0, z1 in slot_z[:3]:
+        for z0, z1 in slot_z[:1]:
             loop_at(cut, (x - 3.5, x + 3.5, z0, z1))
     # 受けは柱の内面から8mm内側まで張り出し、アクリル (上端から5mm) の下に入る。
     under = section(primary, work, "z", top - 6)

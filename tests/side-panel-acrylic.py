@@ -23,9 +23,9 @@ SLOT = (2.0, 5.2)  # 磁石 (直径10・厚さ3) の溝のZ。柱側に0.8の肉
 NUT_Z = 2.6  # ナット窪みの底。M4ナット (厚さ3.2) が柱の面より沈む
 PEG = (5.6, 8, 2.4)  # 爪の幅・高さ・出
 TOP = 900  # 柱の上端
-SHEET = (5, 750)  # アクリルの下端・上端。上端は天板用の段の下端
+SHEET = (5, 850)  # アクリルの下端・上端。上端は天板用の段の下端
 SHEET_T = 3
-FOOT_SLOTS = [4, 9, 14, 16]  # 足を掛ける長穴 (上から)。一番上の足だけ爪を持つ
+FOOT_SLOTS = [2, 6, 11, 16]  # 足を掛ける長穴 (上から)。一番上の足だけ爪を持つ
 SHELF_SLOTS = [7, 12, 17]  # ケース棚を留めた長穴 (上から)。下から12・7・2番目
 
 
@@ -108,12 +108,12 @@ def check_assembly(work):
         for y in (4.2, 400 - 4.2 - W):
             for z in foot_z:
                 loop_at(cut, (y, y + W, z, z + HT))
-    # 爪を持つのは一番上の足だけで、柱の板厚の中で上から4番目の長穴の下端に載る。
+    # 爪を持つのは一番上の足だけで、柱の板厚の中で上から2番目の長穴の下端に載る。
     for x in (-1, 501):
         pegs = [bounds(p) for p in section(primary, work, "x", x) if bounds(p)[3] < SHEET[1]]
         assert len(pegs) == 2, pegs
         for peg, y in zip(sorted(pegs), (15.7, 400 - 15.7)):
-            near(peg, (y - PEG[0] / 2, y + PEG[0] / 2, slot_bottom(4), slot_bottom(4) + PEG[1]))
+            near(peg, (y - PEG[0] / 2, y + PEG[0] / 2, slot_bottom(FOOT_SLOTS[0]), slot_bottom(FOOT_SLOTS[0]) + PEG[1]))
 
     # アクリルは右面だけ。柱の外面から6浮き、天板用の段の下端から柱の下端の5上まで。足のM4の通しが8個。
     # 天板用の段を留めるM6の頭 (板の上端より上) は数えない。
