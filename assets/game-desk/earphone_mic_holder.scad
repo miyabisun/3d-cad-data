@@ -1,7 +1,6 @@
 use <../../modules/slide_rail_outer_bracket.scad>
 
 // ゲーム用デスクのイヤホン・マイク置き (クランプ留めの単一プリント部品)。
-// 設計の経緯と確定値は ledger/designs/game-desk-earphone-mic-holder.md が正本。
 // デスククランプは他にも作る予定があるため、部品名は留め方 (クランプ) では
 // なく「何を置くか」を主語にする (user 指示)。
 //

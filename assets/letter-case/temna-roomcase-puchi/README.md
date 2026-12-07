@@ -1,9 +1,7 @@
 # 天馬 ルームケースプチ A4-23（浅型）
 
 [メーカー商品ページ](https://tenmafitsworld.com/SHOP/roomcase-puchi.html)の
-「(2)浅」用。設計の根拠は
-[台帳](../../../ledger/designs/temna-roomcase-puchi-gridfinity.md)を参照。
-アイリスオーヤマ A4-LCJとは独立した製品・寸法設定です。
+「(2)浅」用。アイリスオーヤマ A4-LCJとは独立した製品・寸法設定です。
 
 取得・STL生成の共通手順は[ルートのREADME](../../../README.md)を参照してください。
 以下のコマンドはリポジトリのルートで実行します。

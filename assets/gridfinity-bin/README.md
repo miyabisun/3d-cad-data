@@ -1,7 +1,6 @@
 # gridfinity-bin
 
-レターケースのGridfinityベースプレートに並べるbin。設計の経緯は
-[設計台帳](../../ledger/designs/gridfinity-bin-4u.md)、共通値は
+レターケースのGridfinityベースプレートに並べるbin。共通値は
 [gridfinity_bins.scad](../../modules/gridfinity_bins.scad)、形状は
 [gridfinity_bin.scad](../../modules/gridfinity_bin.scad)が持つ。
 

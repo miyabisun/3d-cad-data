@@ -2,7 +2,7 @@
 # スライドレール内側のケース支持部品 (対称型・奥用L/R) のレンダリング検証。
 # - openscad が exit 0 で非空の STL を生成すること
 # - console に ERROR / WARNING が出ないこと
-# - 設計契約 (CONTRACT echo) が台帳の確定値と一致すること
+# - 設計契約 (CONTRACT echo) が確定値と一致すること
 # - production STL の断面実測で穴位置・スタンドオフの偏心・左右の鏡像性を
 #   実形状として固定すること (echo は自己申告なので形状で裏を取る)
 set -euo pipefail
@@ -436,7 +436,7 @@ check_plan rear_r rear_r-standoff 25 \
    nosharp -9 2; nosharp -33 2; nosharp -9 26; nosharp -33 26;
    arc -11 4 2 8; arc -31 4 2 8; arc -11 24 2 8; arc -31 24 2 8"
 
-# 共通契約 (台帳 designs/steel-rack-500x400.md の確定値)
+# 共通契約 (CONTRACT echo の確定値)
 expect_echo support 'CONTRACT inner_support'
 expect_echo rear_l 'CONTRACT inner_rear_l'
 expect_echo rear_r 'CONTRACT inner_rear_r'

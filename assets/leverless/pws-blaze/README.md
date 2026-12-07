@@ -177,7 +177,6 @@ PWS Blaze用の穴はφ24.4、右手小指の大ボタンだけφ30.4。
 小指上下・補助ボタンの個別の入力割当は未記録。GPIOやゲーム側の割当と、
 このCADの幾何配置は別に扱う。
 `part="button_layout"`のSVG出力で穴の平面図、echoで計算後の座標を取得できる。
-過去の指定と変更理由は[設計台帳](../../../ledger/designs/leverless-controller.md)を参照する。
 
 ```sh
 openscad -o dist/leverless/pws-blaze/button-layout.svg -D 'part="button_layout"' assets/leverless/pws-blaze/controller.scad
@@ -300,5 +299,3 @@ Changes from the original design:
 - 補助ボタンの29mmピッチ、柱・壁との非干渉、右基板穴・外形とUSB予約枠。
 - 平らな掌部、パッド窪み、中央配線空間と組立部品の非干渉。
 - USB壁中央のφ21貫通穴、通常壁との外寸・皿座の共通性、組立でUSB壁が背面右の1枚だけであること。
-
-設計の根拠と未確定事項は[設計台帳](../../../ledger/designs/leverless-controller.md)を参照。

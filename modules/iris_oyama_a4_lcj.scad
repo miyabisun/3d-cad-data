@@ -2,7 +2,6 @@ include <gridfinity.scad>
 include <xbrace.scad>
 
 // スタック式レターケースの引き出しへ敷く Gridfinity ベースプレートの共通値。
-// 設計の経緯と確定値は ledger/designs/letter-case-gridfinity.md が正本。
 // このファイルは前片・奥片の両 asset から include され、単体では何も描かない
 // (描かないので assets/ ではなく modules/ に置く。scad-live は assets/ の .scad
 // を 全部 render 対象にする)。

@@ -1,7 +1,6 @@
 use <slide_rail_outer_bracket.scad>
 
 // スライドレール内側とオープンフレームケースを繋ぐ支持部品の共通形状。
-// 設計の経緯と確定値は ledger/designs/steel-rack-500x400.md が正本。
 //
 // 座標系 (部品自身の datum):
 //   X = レール方向。M4 2穴の中点 (ブロック中心) が 0

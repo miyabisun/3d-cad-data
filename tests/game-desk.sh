@@ -2,7 +2,7 @@
 # ゲーム用デスクのイヤホン・マイク置き (クランプ留め) のレンダリング検証。
 # - openscad が exit 0 で非空の STL を生成すること
 # - console に ERROR / WARNING が出ないこと
-# - 設計契約 (CONTRACT echo) が台帳の確定値と一致すること
+# - 設計契約 (CONTRACT echo) が確定値と一致すること
 # - production STL の断面実測で取付界面・ポケット内寸・切り欠きを実形状として
 #   固定すること (echo は自己申告なので形状で裏を取る)
 # - STL が1連結成分であること (部品が分裂していないこと)
@@ -561,7 +561,7 @@ check_plan holder outer-round 30 \
    arc -77.4 2.2 2 8; arc 97.2 2.2 2 8"
 check_single_solid holder
 
-# 設計契約 (台帳 designs/game-desk-clamp-holder.md の確定値)
+# 設計契約 (CONTRACT echo の確定値)
 expect_echo holder 'CONTRACT earphone_mic_holder'
 expect_echo holder 'CONTRACT earphone_mic_holder: clamp_plate = [24, 4.2, 40]'
 expect_echo holder 'CONTRACT earphone_mic_holder: mount_seat = [24, 6, 40]'

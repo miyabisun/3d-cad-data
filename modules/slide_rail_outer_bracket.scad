@@ -2,7 +2,6 @@ use <bolts.scad>
 use <steel_rack.scad>
 
 // スライドレール外側とL字アングルを接合するL字ブラケット。
-// 設計の経緯と確定値は ledger/designs/steel-rack-500x400.md が正本。
 //
 // 座標系 (部品自身の datum):
 //   X = 0 がこの部品側のL字アングル外側面。部品はアングル板厚の内側から始まる

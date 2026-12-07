@@ -1,7 +1,7 @@
 # LX取付用USB充電器ホルダー
 
-`lx_holder.scad`は、充電ポートを上にしたUSB充電器を受ける一体型ホルダーです。
-LX台座の最上段の横2穴へM6皿ネジで固定します。
+`lx_holder.scad`は、充電ポートを上にした65W・5ポートUSB充電器（実測 幅69.2 × 奥行30.8 × 高さ73.6mm、角R4、底面8の字電源口 17 × 9mm・前端から11mm・後端から9.5mm）を受ける一体型ホルダーです。
+エルゴトロンLX（45-241-224）台座背面の最上段横2穴（M6、横40 × 縦25mmピッチ、[実測記事](https://awgsfoundry.com/blog-entry-558.html)参照）へM6皿ネジで固定します。
 
 取得・STL生成の共通手順は[ルートのREADME](../../../README.md)を参照してください。
 以下のコマンドはリポジトリのルートで実行します。
@@ -37,5 +37,4 @@ openscad -o dist/ergotron/usb-charger/lx_holder.stl assets/ergotron/usb-charger/
 確認してください。初版は実プリントで充電器の収納とLX背面への取付が確認済みです。
 中央突起とネジ先端の逃げを追加した改訂版の実機確認は未実施です。
 
-形状検査は`python3 tests/usb-charger.py`です。設計の根拠と変更履歴は
-[設計台帳](../../../ledger/designs/lx-usb-charger-holder.md)にあります。
+形状検査は`python3 tests/usb-charger.py`です。

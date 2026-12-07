@@ -39,18 +39,19 @@ with tempfile.TemporaryDirectory(prefix="bin-test-") as temp:
     git(root, "add", ".")
     git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "fixture")
 
-    check = "bin/check"
     a, b, c = "python3 tests/a.py", "tests/b.sh", "python3 tests/c.py"
 
-    # 変更が無ければ台帳検査だけ。
-    assert selected(root) == [check], selected(root)
+    # 変更が無ければ実行対象なし（通常実行でも exit 0）。
+    assert selected(root) == [], selected(root)
+    clean_run = subprocess.run([str(RUNNER), str(root)], capture_output=True, text=True)
+    assert clean_run.returncode == 0 and "0 passed" in clean_run.stdout, clean_run.stdout
     # 全件指定は変更に関係なく全テスト。
-    assert selected(root, "--all") == [check, a, b, c], selected(root, "--all")
+    assert selected(root, "--all") == [a, b, c], selected(root, "--all")
 
     def case(edit, want):
         edit()
         got = selected(root)
-        assert got == [check, *want], (edit.__name__, got, want)
+        assert got == want, (edit.__name__, got, want)
         git(root, "stash", "-qu")
 
     # SCAD の use を辿り、module の変更はそれを使う asset のテストだけを選ぶ。
@@ -74,8 +75,6 @@ with tempfile.TemporaryDirectory(prefix="bin-test-") as temp:
     case(unrelated, [])
 
     # 実行時は選んだテストが1本でも失敗すれば非0で終わり、残りも最後まで回す。
-    write(root, "bin/check", "#!/bin/bash\n")
-    (root / "bin/check").chmod(0o755)
     write(root, "tests/b.sh", "#!/bin/bash\necho boom\nexit 1\n")
     (root / "tests/b.sh").chmod(0o755)
     write(root, "tests/c.py", '#!/usr/bin/env python3\nopen("ran", "w")\n')

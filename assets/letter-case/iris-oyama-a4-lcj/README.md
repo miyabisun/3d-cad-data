@@ -1,7 +1,7 @@
 # アイリスオーヤマ A4-LCJ
 
 引き出しへ敷くGridfinityベースプレート。
-[設計台帳](../../../ledger/designs/letter-case-gridfinity.md)に実測・試作の経緯を記録しています。
+引き出し内寸の実測値は横240 × 奥行318 × 内高38mmです（左右と奥の各14mm幅が約3.3mm低く、中央の高い床約212 × 304mmからの有効高さは34.7mm）。
 共通値と形状は `modules/iris_oyama_a4_lcj.scad` が持ちます。
 
 ## baseplate_front.scad / baseplate_rear.scad
@@ -22,5 +22,4 @@
 
 前片・奥片を各1枚、底面Z=0をビルドプレートに置いてサポートなしで印刷します。
 STLは `dist/letter-case/iris-oyama-a4-lcj/` に出力します。
-既存の3MFから印刷する場合は、新しいSTLへ差し替えてください。
 検証は `./tests/letter-case.sh` で実行します。

@@ -2,7 +2,6 @@ use <../../modules/bolts.scad>
 
 // 簡易クランプ (コの字のステンレス板・「外六角20mm」) に1本だけ刺さっている
 // M8 ボルトを、工具無しの手回し式へ換装するノブ。
-// 設計の経緯と確定値は ledger/designs/clamp-hand-knob.md が正本。
 //
 // クランプは机を挟むコの字で、ボルトの先端には M4 のメスが切ってあり、
 // ラッパ状の当て板が M4 ネジ1本で留まっている。当て板を外すとボルトが
@@ -164,7 +163,7 @@ hand_knob()
     // ハブがローブを飲み込まないこと (飲み込むと指を掛ける腕が消える)
     assert(hub_d < knob_len, "the hub swallows the lobes");
     // 部品の Y 幅はハブが決めること。ローブの短径がハブ径を越えると外形の
-    // Y がローブ側へ移り、台帳と断面検査の前提 (Y 幅 = hub_d) が崩れる
+    // Y がローブ側へ移り、断面検査の前提 (Y 幅 = hub_d) が崩れる
     assert(lobe[1] < hub_d, "the lobes are wider than the hub");
 
     hand_knob_body();

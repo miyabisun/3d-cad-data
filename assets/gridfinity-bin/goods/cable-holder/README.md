@@ -50,4 +50,3 @@ Xが幅5.5マス、Yが奥行3または4マス。半セルは左側です。
 3マス用と4マス用の仕切り板は長さが異なります。
 
 形状検査はリポジトリのルートで `python3 tests/cable-holder.py` を実行します。
-設計の根拠は[設計台帳](../../../../ledger/designs/gridfinity-cable-holder.md)を参照してください。

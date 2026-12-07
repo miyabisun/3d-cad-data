@@ -9,7 +9,7 @@
 | 用途                 | モデル                                                                                                                                                                      |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 引き出し収納         | [レターケース用ベースプレート](assets/letter-case/README.md)、[Gridfinity bin](assets/gridfinity-bin/README.md)                                                             |
-| ラック・机まわり     | [500×400mmスチールラック](assets/steel-rack/500x400/README.md)、[マグカップホルダー](assets/clamp/mug-holder/README.md)、[NFCタグ台](assets/clamp/nfc-tag-holder/README.md) |
+| ラック・机まわり     | [500×400mmスチールラック](assets/steel-rack/500x400/README.md)、[MM-B424用スマホホルダー](assets/steel-rack/mm-b424/README.md)、[クランプ用パーツ](assets/clamp/README.md)、[イヤホン・マイク置き](assets/game-desk/README.md) |
 | モニターアーム       | [エルゴトロン取付用ホルダー](assets/ergotron/README.md)                                                                                                                     |
 | ゲームコントローラー | [レバーレス筐体・ボタン収納](assets/leverless/README.md)                                                                                                                    |
 | 室内の取付・補修     | [ライトスタンド](assets/work-room/README.md)、[ドア用治具](assets/work-room/door/README.md)、[排水ホース接続](assets/laundry/README.md)                                     |
@@ -43,7 +43,6 @@ OpenSCADの画面で編集する場合も、`assets/`のSCADを開きます。
 
 作者の環境では、scad-liveが生成した3MFをOrcaServerのプレートへ保存し、
 スライスと印刷まで行います（次節）。スライサーのプロジェクトファイルはこのリポジトリに置きません。
-対応する設計は[台帳](ledger/index.md)から辿れます。
 
 ## 編集とプレビュー
 
@@ -59,12 +58,10 @@ OpenSCADの画面で編集する場合も、`assets/`のSCADを開きます。
 - `assets/`: 用途別のSCADと使い方
 - `modules/`: [共有モジュール](modules/README.md)
 - `dist/`: 生成した3MFまたはSTL（Git管理外）
-- `ledger/`: 設計の根拠・変更履歴
 
 全モデルをまとめて変換する`./bin/render`は、先に`dist/`を消去します。
 部品選択や出力形式は指定しないため、個別のREADMEに生成手順があるモデルはそちらを使ってください。
 
-`./bin/check`で台帳の形式と、設計conceptの対象ディレクトリを検査できます。
 `npm test`は`git status`の変更が依存するテストだけを、`npm run test:all`は全テストを並列に実行します。
 これらのスクリプトにはBashが必要です。SCADのインデントは2スペースです。
 Node.jsとnpmがあれば、開発用依存を`npm ci`で導入できます。導入後は、

@@ -2,7 +2,7 @@
 # 簡易クランプ M8 ボルトの手回しノブのレンダリング検証。
 # - openscad が exit 0 で非空の STL を生成すること
 # - console に ERROR / WARNING が出ないこと
-# - 設計契約 (CONTRACT echo) が台帳の確定値と一致すること
+# - 設計契約 (CONTRACT echo) が確定値と一致すること
 # - production STL の水平断面実測で、レバーの全長・M8 通し穴・ボルト先端の
 #   六角ポケットを実形状として固定すること (echo は自己申告なので形状で裏を取る)
 # - STL が1連結成分であること (輪郭が島に割れていないこと)
@@ -446,7 +446,7 @@ check_bbox knob -18 18 -10.736 10.736 0 10
 check_z_levels knob 0:17.997 5:7.737 10:17.997
 check_single_solid knob
 
-# 設計契約 (台帳 designs/clamp-hand-knob.md の確定値)。
+# 設計契約 (CONTRACT echo の確定値)。
 # 照合は console の行全体との完全一致で、値の桁を1つも動かせない
 # クランプの実測値 (コの字ステンレス板・ネジ穴は M8 相当の 7.8Φ)
 expect_echo knob 'CONTRACT hand_knob: clamp_plate = [3.8, 28.4, 24]'

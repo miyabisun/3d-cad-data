@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """git status に出る変更が依存するテストだけを実行する。
 
-テストの依存は、テスト本文に書かれた assets/ modules/ bin/ ledger/ の path
+テストの依存は、テスト本文に書かれた assets/ modules/ bin/ の path
 (前方一致) と、そこから SCAD の use/include/import を辿った先、テストが import する
-tests/ の共通処理、テスト自身から求める。bin/check (台帳の整合検査) は毎回実行する。
+tests/ の共通処理、テスト自身から求める。
 
   bin/test [--list] [--all] [-j N] [root]
     --list  実行せずに選んだコマンドを表示する
@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 
-REF = re.compile(r"((?:assets|modules|bin|ledger)/[\w./-]*)")
+REF = re.compile(r"((?:assets|modules|bin)/[\w./-]*)")
 SCAD_DEP = re.compile(r'(?:use|include)\s*<([^>]+)>|import\s*\(\s*"([^"]+)"')
 PY_IMPORT = re.compile(r"^\s*(?:from|import)\s+(\w+)", re.M)
 
@@ -75,8 +75,8 @@ def command(root, test):
 
 def select(root, run_all):
     changed = changed_paths(root)
-    return ["bin/check"] + [command(root, t) for t in test_files(root)
-                            if run_all or any(c.startswith(d) for d in dependencies(root, t) for c in changed)]
+    return [command(root, t) for t in test_files(root)
+            if run_all or any(c.startswith(d) for d in dependencies(root, t) for c in changed)]
 
 
 def run(root, cmd):
@@ -95,7 +95,8 @@ def main(args):
     root = Path(opts.root).resolve()
     commands = select(root, opts.all)
     if opts.list:
-        print("\n".join(commands))
+        if commands:
+            print("\n".join(commands))
         return 0
     failed = []
     with ThreadPoolExecutor(max_workers=max(1, opts.j)) as pool:

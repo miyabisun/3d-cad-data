@@ -2,7 +2,7 @@
 # スライドレール外側ブラケット (front/rear) のレンダリング検証。
 # - openscad が exit 0 で非空の STL を生成すること
 # - console に ERROR / WARNING が出ないこと
-# - 設計契約 (CONTRACT echo) が台帳の確定値と一致すること
+# - 設計契約 (CONTRACT echo) が確定値と一致すること
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -229,7 +229,7 @@ PYEOF
 check_m6_position front m6-front
 check_m6_position rear m6-rear
 
-# 共通契約 (台帳 designs/steel-rack-500x400.md の確定値)
+# 共通契約 (CONTRACT echo の確定値)
 for name in front rear; do
   expect_echo $name 'height = 45'
   expect_echo $name 'flange_t = 10'

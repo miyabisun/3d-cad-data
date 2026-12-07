@@ -3,8 +3,6 @@
 
 import math
 from pathlib import Path
-import re
-import subprocess
 import sys
 import tempfile
 
@@ -117,16 +115,19 @@ def main(output, sources=SOURCES):
 
             # 実測した板の幅・厚さで22位置の挿入経路を掃引し、本体と交差しないこと。
             # 床に接する面だけは0.01mm浮かせて、接触を体積干渉と区別する。
+            # 空の intersection は範囲外の小立方体で観測する。
             sweep = work / "interference.scad"
-            sweep.write_text(f'''intersection() {{
+            interference = work / "interference.stl"
+            sweep.write_text(f'''translate([200, 0, 0]) cube(1);
+intersection() {{
   import("{body}");
   for (x = [-105:10:105])
     translate([x - {plate_bounds[5] / 2}, {(depth - length) / 2}, 5.96])
       cube([{plate_bounds[5]}, {plate_bounds[1] - plate_bounds[0]}, 70]);
 }}
 ''')
-            result = subprocess.run(["openscad", "-o", str(work / "interference.stl"), str(sweep)], capture_output=True, text=True)
-            assert result.returncode == 1 and "Current top level object is empty." in result.stderr and not re.search(r"ERROR|WARNING", result.stderr), result.stderr
+            render(sweep, interference, binary=True)
+            near(bounds(closed_mesh(interference)), (200, 201, 0, 1, 0, 1))
         print(f"cable-holder {rows}x5.5x9u: closed meshes, half-cell feet, all 22 slot pairs, U divider and insertion clearance passed", flush=True)
 
 
