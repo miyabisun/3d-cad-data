@@ -50,6 +50,18 @@ brace_w = 20;
 
 case_min = (rack - case_size) / 2; // [35, 80]
 
+// 他のモジュールが棚の30cm材・ボルト位置を引くための値
+function
+shelf_frame_column_bolt_z() = angle / 2; // 柱へ留めるM6: 15
+function
+shelf_frame_angle_bolt_z() = outer_slot_z; // 30cm材へ留めるM6: 17.4
+function
+shelf_frame_angle_len() = (slot_count - 1) * slot_pitch + slot_len
+                          + end_margin[0] + end_margin[1]; // 295
+function shelf_frame_outer_slot(edge) = slot_center(edge, 0);
+function
+shelf_frame_corner_bolts() = corner_bolts; // 柱の内角から [横, 奥]
+
 // 辺の長さ edge の中央へ置いた30cm材の i 番目の長穴の中心
 function slot_center(edge, i) = edge / 2 +
                                 (i - (slot_count - 1) / 2) * slot_pitch;

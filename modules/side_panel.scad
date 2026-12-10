@@ -1,4 +1,5 @@
 use <bolts.scad>
+use <shelf_frame.scad>
 
 // スチールラック500×400の外側に貼る厚さ4mmのパネル。
 // 座標は印刷の向き: X = 面に沿う横、Y = 使用時の上、Z = 0
@@ -62,6 +63,18 @@ splice_size = [
 ];                                         // [36, 32]
 splice_y = seam_hole_y[0] - splice_margin; // Splice bottom Y from row bottom.
 
+// PC棚（30cm材）の段: 柱の長穴下端へ載るM6（Y = 14.5）が角パーツ高さ中央
+// （Z_shelf = 15）に一致する。30cm材外面は柱の内面（Z = panel_t + col_t = 6）
+// とそろうため、柱の脚を避けた内側に col_t 分の段差を付けて密着させる。
+shelf_slots = [ 7, 12, 17 ]; // ケース棚を留めた長穴（上から）
+shelf_col_bolt_y = row_h - slot_top - slot_len + 3;              // 14.5
+shelf_angle_y0 = shelf_col_bolt_y - shelf_frame_column_bolt_z(); // -0.5
+shelf_hslot_y = shelf_angle_y0 + shelf_frame_angle_bolt_z();     // 16.9
+function shelf_hslot_x(face) = shelf_frame_outer_slot(face == "side"
+                                                          ? rack[1]
+                                                          : rack[0]) -
+                               (corner_inset - col_t);
+
 // 柱の下端から、上から k 番目の長穴の下端
 function slot_bottom(k) = rows * row_h - slot_top - slot_len -
                           (k - 1) * slot_pitch;
@@ -123,10 +136,37 @@ top_fill(x0, x1)
                  [seat - ledge_root, panel_t - 0.01]]);
 }
 
+// PC棚段の裏段差: 柱の板厚分（col_t）だけ内側へ厚くし、30cm材外面と密着させる
+module
+shelf_step(x0, x1)
+{
+    translate([ x0, 0, panel_t - 0.01 ]) cube([ x1 - x0, row_h, col_t + 0.01 ]);
+}
+
+// 30cm材の最外側長穴（横向き30×7、長さに遊び0.4）を全厚貫通で抜く
+module
+shelf_angle_slot(x)
+{
+    translate([ x, shelf_hslot_y, -0.1 ]) linear_extrude(panel_t + col_t + 0.2)
+        hull() for (s = [ -1, 1 ])
+            translate([ s * (slot_len + slot_play - slot_w) / 2, 0 ])
+                circle(d = slot_w, $fn = 48);
+}
+
 // 端の板。柱側の端が X = 0、継ぎ目が X = length
 module
-panel_end(length, top)
+panel_end(length, top, shelf = false, hslot_x = 0)
 {
+    assert(!top || !shelf, "top and shelf are mutually exclusive");
+    if (shelf) {
+        assert(hslot_x - (slot_len + slot_play) / 2 > leg_end + leg_clear,
+               "horizontal slot overlaps column leg step");
+        assert(hslot_x + (slot_len + slot_play) / 2 < length,
+               "horizontal slot crosses seam");
+        assert(shelf_hslot_y - slot_w / 2 > 0 &&
+                   shelf_hslot_y + slot_w / 2 < row_h,
+               "horizontal slot exits row height");
+    }
     difference()
     {
         union()
@@ -134,9 +174,14 @@ panel_end(length, top)
             plate(length, top, true);
             if (top)
                 top_fill(leg_end + leg_clear, length);
+            if (shelf)
+                shelf_step(leg_end + leg_clear, length);
         }
         column_slots(slot_x);
-        seam_holes(length - seam_hole_x);
+        if (shelf)
+            shelf_angle_slot(hslot_x);
+        else
+            seam_holes(length - seam_hole_x);
     }
 }
 
@@ -160,16 +205,18 @@ panel_mid(length, top)
 // face: "side" = 左右面（奥行400・2枚）、"rear" = 前後面（横幅500・3枚）。
 // piece: 外から見て "l" / "m" / "r"
 module
-side_panel_part(face, piece, top = false)
+side_panel_part(face, piece, top = false, shelf = false)
 {
     assert(face == "rear" || (face == "side" && piece != "m"));
+    assert(!shelf || piece != "m", "shelf cover requires an end piece");
     length = face == "side" ? side_piece : piece == "m" ? rear_mid : rear_end;
     if (piece == "m")
         panel_mid(length, top);
     else if (piece == "r")
-        panel_end(length, top);
+        panel_end(length, top, shelf, shelf_hslot_x(face));
     else
-        translate([ length, 0, 0 ]) mirror([ 1, 0, 0 ]) panel_end(length, top);
+        translate([ length, 0, 0 ]) mirror([ 1, 0, 0 ])
+            panel_end(length, top, shelf, shelf_hslot_x(face));
 }
 
 // 継ぎ板。板の内面に当てる面をビルドプレートへ置き、ナット窪みを上へ開く
@@ -198,19 +245,22 @@ function face_seams(face) = face == "side" ? [side_piece]
                                            : [ rear_end, rear_end + rear_mid ];
 
 module
-side_panel_face(face, top = false)
+side_panel_face(face, top = false, shelf = false)
 {
-    side_panel_part(face, "r", top);
+    assert(!shelf || face == "side",
+           "shelf cover is only defined for side faces");
+    side_panel_part(face, "r", top, shelf);
     if (face == "side") {
-        translate([ side_piece, 0, 0 ]) side_panel_part(face, "l", top);
+        translate([ side_piece, 0, 0 ]) side_panel_part(face, "l", top, shelf);
     } else {
         translate([ rear_end, 0, 0 ]) side_panel_part(face, "m", top);
         translate([ rear_end + rear_mid, 0, 0 ])
-            side_panel_part(face, "l", top);
+            side_panel_part(face, "l", top, shelf);
     }
-    for (seam = face_seams(face))
-        translate([ seam - splice_size[0] / 2, splice_y, panel_t ])
-            side_panel_splice();
+    if (!shelf)
+        for (seam = face_seams(face))
+            translate([ seam - splice_size[0] / 2, splice_y, panel_t ])
+                side_panel_splice();
 }
 
 // ラックの座標: 原点は手前左の柱の内角、+X = 右、+Y = 奥、Z = 0 が柱の下端。
@@ -245,10 +295,10 @@ place_rear(i)
     ]) rotate([ 90, 0, 0 ]) children();
 }
 
-// Bolt heads on outer panel face: seam M4 bolts and top-slot upper/lower M6
-// bolts.
+// Bolt heads on outer panel face: top-row M6 + M4 seam bolts, or shelf-row
+// 3 M6 bolts per piece (1 column + 2 outermost 30cm-angle bolts, no M4 seam).
 module
-face_bolt_heads(face, top)
+face_bolt_heads(face, top, shelf = false)
 {
     length = face == "side" ? side_len : rear_len;
     if (top)
@@ -256,16 +306,54 @@ face_bolt_heads(face, top)
             d = [ slot_top + 3, slot_top + slot_len - 3 ])
             translate([ x, row_h - d, -4 ])
                 cylinder(d = 10 / cos(30), h = 4, $fn = 6);
-    for (seam = face_seams(face), s = [ -1, 1 ], y = seam_hole_y)
-        translate([ seam + s * seam_hole_x, y, -2.4 ])
-            cylinder(d = 9.4, h = 2.4, $fn = 48);
+    if (shelf) {
+        angle_bolts = shelf_frame_corner_bolts()[face == "side" ? 1 : 0];
+        for (x = [ slot_x, length - slot_x ])
+            translate([ x, shelf_col_bolt_y, -4 ])
+                cylinder(d = 10 / cos(30), h = 4, $fn = 6);
+        for (b = angle_bolts, x = [
+                 b - (corner_inset - col_t),
+                 length - (b - (corner_inset - col_t))
+             ])
+            translate([ x, shelf_hslot_y, -4 ])
+                cylinder(d = 10 / cos(30), h = 4, $fn = 6);
+    } else {
+        for (seam = face_seams(face), s = [ -1, 1 ], y = seam_hole_y)
+            translate([ seam + s * seam_hole_x, y, -2.4 ])
+                cylinder(d = 9.4, h = 2.4, $fn = 48);
+    }
 }
 
-// 柱（2面に長穴18個）と天板、板を留めるボルトの頭
+// 30cm材（横アングル）1本分の表示モック。長さ方向を X、縦面外面を Y = 0、
+// 下面を Z = 0 とする。
+module
+shelf_angle_mock()
+{
+    len = shelf_frame_angle_len();
+    difference()
+    {
+        union()
+        {
+            cube([ len, 2, 30 ]);
+            cube([ len, 30, 2 ]);
+        }
+        for (i = [0:5])
+            translate([
+                len / 2 + (i - 2.5) * slot_pitch,
+                3,
+                shelf_frame_angle_bolt_z()
+            ]) rotate([ 90, 0, 0 ]) linear_extrude(4) hull() for (s = [ -1, 1 ])
+                translate([ s * (slot_len - slot_w) / 2, 0 ])
+                    circle(d = slot_w, $fn = 48);
+    }
+}
+
+// 柱（2面に長穴18個）・天板・PC棚の30cm材枠・板を留めるボルトの頭
 module
 rack_mock()
 {
     height = rows * row_h;
+    angle_len = shelf_frame_angle_len();
     for (mx = [ 0, 1 ], my = [ 0, 1 ])
         translate([ mx * rack[0], my * rack[1], 0 ]) mirror([ mx, 0, 0 ])
             mirror([ 0, my, 0 ]) translate([ -col_t, -col_t, 0 ]) difference()
@@ -285,26 +373,41 @@ rack_mock()
         }
     translate([ 0, 0, height - acrylic_t ])
         cube([ rack[0], rack[1], acrylic_t ]);
-    for (i = [0:rows - 1]) {
-        place_left(i) face_bolt_heads("side", i == 0);
-        place_right(i) face_bolt_heads("side", i == 0);
+    for (k = shelf_slots) {
+        z0 = (rows - k) * row_h + shelf_angle_y0;
+        for (my = [ 0, 1 ])
+            translate([ 0, my * rack[1], z0 ]) mirror([ 0, my, 0 ])
+                translate([ (rack[0] - angle_len) / 2, 0, 0 ])
+                    shelf_angle_mock();
+        for (mx = [ 0, 1 ])
+            translate([ mx * rack[0], 0, z0 ]) mirror([ mx, 0, 0 ])
+                translate([ 0, (rack[1] + angle_len) / 2, 0 ])
+                    rotate([ 0, 0, -90 ]) shelf_angle_mock();
     }
+    place_left(0) face_bolt_heads("side", true);
+    place_right(0) face_bolt_heads("side", true);
     place_rear(0) face_bolt_heads("rear", true);
+    for (k = shelf_slots) {
+        place_left(k - 1) face_bolt_heads("side", false, shelf = true);
+        place_right(k - 1) face_bolt_heads("side", false, shelf = true);
+    }
 }
 
-// Printed-panel assembly: 18 rows on left/right and top row on rear (display
-// only).
+// Printed-panel assembly: top row on left/right/rear and PC-shelf cover rows
+// on left/right (display only).
 module
 side_panel_assembly(material = "all")
 {
     if (material == "all" || material == "primary")
         color("white")
         {
-            for (i = [0:rows - 1]) {
-                place_left(i) side_panel_face("side", top = i == 0);
-                place_right(i) side_panel_face("side", top = i == 0);
-            }
+            place_left(0) side_panel_face("side", top = true);
+            place_right(0) side_panel_face("side", top = true);
             place_rear(0) side_panel_face("rear", top = true);
+            for (k = shelf_slots) {
+                place_left(k - 1) side_panel_face("side", shelf = true);
+                place_right(k - 1) side_panel_face("side", shelf = true);
+            }
         }
     if (material == "all" || material == "secondary")
         color("dimgray") rack_mock();
