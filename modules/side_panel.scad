@@ -64,16 +64,25 @@ splice_size = [
 splice_y = seam_hole_y[0] - splice_margin; // Splice bottom Y from row bottom.
 
 // PC棚（30cm材）の段: 柱の長穴下端へ載るM6（Y = 14.5）が角パーツ高さ中央
-// （Z_shelf = 15）に一致する。30cm材外面は柱の内面（Z = panel_t + col_t = 6）
-// とそろうため、柱の脚を避けた内側に col_t 分の段差を付けて密着させる。
+// （Z_shelf = 15）に一致する。30cm材外面は柱の内面（Z = panel_t + col_t = 6）。
+// 既存M6ボルト頭（高さ3mm）は隙間2mm＋裏面円形窪み1.4mm（Z = 2.6..4.0）で隠し、
+// 中央継ぎ目は裏面を2mm厚へ落として4mm厚の継ぎ板（M4×6mm）を Z = 2..6
+// へ収める。
 shelf_slots = [ 7, 12, 17 ]; // ケース棚を留めた長穴（上から）
 shelf_col_bolt_y = row_h - slot_top - slot_len + 3;              // 14.5
 shelf_angle_y0 = shelf_col_bolt_y - shelf_frame_column_bolt_z(); // -0.5
 shelf_hslot_y = shelf_angle_y0 + shelf_frame_angle_bolt_z();     // 16.9
-function shelf_hslot_x(face) = shelf_frame_outer_slot(face == "side"
-                                                          ? rack[1]
-                                                          : rack[0]) -
-                               (corner_inset - col_t);
+shelf_bolt_relief_d = 18;
+shelf_bolt_relief_depth = 1.4; // 隙間2 + 1.4 = 3.4（頭3mmに0.4の余裕）
+shelf_seam_hole_y = [ 17, 33 ];
+shelf_splice_y = shelf_seam_hole_y[0] - splice_margin; // 9
+shelf_pocket_t = 2;
+shelf_pocket_play = 0.4;
+shelf_splice_t = 4;
+shelf_splice_nut_depth = 3.2; // M4ナット厚3.2を Z = 6 以内へ収める（座面0.8）
+function shelf_angle_bolts_x(face) =
+    [for (b = shelf_frame_corner_bolts()[face == "side" ? 1 : 0]) b -
+        (corner_inset - col_t)];
 
 // 柱の下端から、上から k 番目の長穴の下端
 function slot_bottom(k) = rows * row_h - slot_top - slot_len -
@@ -112,9 +121,9 @@ column_slots(x)
 }
 
 module
-seam_holes(x)
+seam_holes(x, ys = seam_hole_y)
 {
-    for (y = seam_hole_y)
+    for (y = ys)
         translate([ x, y, -0.1 ])
             cylinder(d = m4_d, h = panel_t + 0.2, $fn = 48);
 }
@@ -136,36 +145,49 @@ top_fill(x0, x1)
                  [seat - ledge_root, panel_t - 0.01]]);
 }
 
-// PC棚段の裏段差: 柱の板厚分（col_t）だけ内側へ厚くし、30cm材外面と密着させる
+// PC棚段の裏面円形逃げ: 30cm材最外側の既存M6頭（高さ3mm）を隙間2mm＋1.4mmで収容
 module
-shelf_step(x0, x1)
+shelf_bolt_reliefs(bolts_x)
 {
-    translate([ x0, 0, panel_t - 0.01 ]) cube([ x1 - x0, row_h, col_t + 0.01 ]);
+    for (x = bolts_x)
+        translate([ x, shelf_hslot_y, panel_t - shelf_bolt_relief_depth ])
+            cylinder(d = shelf_bolt_relief_d,
+                     h = shelf_bolt_relief_depth + 0.1,
+                     $fn = 64);
 }
 
-// 30cm材の最外側長穴（横向き30×7、長さに遊び0.4）を全厚貫通で抜く
+// PC棚段の中央継ぎ目ポケット: 裏面を2mm厚へ落とし、4mm厚の継ぎ板を Z = 2..6
+// に収める
 module
-shelf_angle_slot(x)
+shelf_seam_pocket(length)
 {
-    translate([ x, shelf_hslot_y, -0.1 ]) linear_extrude(panel_t + col_t + 0.2)
-        hull() for (s = [ -1, 1 ])
-            translate([ s * (slot_len + slot_play - slot_w) / 2, 0 ])
-                circle(d = slot_w, $fn = 48);
+    w = splice_size[0] / 2 + shelf_pocket_play;
+    y0 = shelf_splice_y - shelf_pocket_play;
+    h = splice_size[1] + 2 * shelf_pocket_play;
+    translate([ length - w, y0, shelf_pocket_t ])
+        cube([ w + 0.1, h, panel_t - shelf_pocket_t + 0.1 ]);
 }
 
 // 端の板。柱側の端が X = 0、継ぎ目が X = length
 module
-panel_end(length, top, shelf = false, hslot_x = 0)
+panel_end(length, top, shelf = false, bolts_x = [])
 {
     assert(!top || !shelf, "top and shelf are mutually exclusive");
     if (shelf) {
-        assert(hslot_x - (slot_len + slot_play) / 2 > leg_end + leg_clear,
-               "horizontal slot overlaps column leg step");
-        assert(hslot_x + (slot_len + slot_play) / 2 < length,
-               "horizontal slot crosses seam");
-        assert(shelf_hslot_y - slot_w / 2 > 0 &&
-                   shelf_hslot_y + slot_w / 2 < row_h,
-               "horizontal slot exits row height");
+        r = shelf_bolt_relief_d / 2;
+        pocket_x0 = length - (splice_size[0] / 2 + shelf_pocket_play);
+        assert(panel_t - shelf_bolt_relief_depth >= 2,
+               "bolt relief leaves too little front wall");
+        assert(shelf_hslot_y - r > 0 && shelf_hslot_y + r < row_h,
+               "bolt relief exits row height");
+        assert(bolts_x[0] - r > leg_end + leg_clear,
+               "bolt relief overlaps column leg");
+        assert(bolts_x[1] - bolts_x[0] > shelf_bolt_relief_d,
+               "bolt reliefs overlap each other");
+        assert(bolts_x[1] + r < pocket_x0, "bolt relief overlaps seam pocket");
+        assert(shelf_splice_y - shelf_pocket_play > 0 &&
+                   shelf_splice_y + splice_size[1] + shelf_pocket_play < row_h,
+               "seam pocket exits row height");
     }
     difference()
     {
@@ -174,14 +196,15 @@ panel_end(length, top, shelf = false, hslot_x = 0)
             plate(length, top, true);
             if (top)
                 top_fill(leg_end + leg_clear, length);
-            if (shelf)
-                shelf_step(leg_end + leg_clear, length);
         }
         column_slots(slot_x);
-        if (shelf)
-            shelf_angle_slot(hslot_x);
-        else
+        if (shelf) {
+            shelf_bolt_reliefs(bolts_x);
+            shelf_seam_pocket(length);
+            seam_holes(length - seam_hole_x, shelf_seam_hole_y);
+        } else {
             seam_holes(length - seam_hole_x);
+        }
     }
 }
 
@@ -213,19 +236,20 @@ side_panel_part(face, piece, top = false, shelf = false)
     if (piece == "m")
         panel_mid(length, top);
     else if (piece == "r")
-        panel_end(length, top, shelf, shelf_hslot_x(face));
+        panel_end(length, top, shelf, shelf_angle_bolts_x(face));
     else
         translate([ length, 0, 0 ]) mirror([ 1, 0, 0 ])
-            panel_end(length, top, shelf, shelf_hslot_x(face));
+            panel_end(length, top, shelf, shelf_angle_bolts_x(face));
 }
 
 // 継ぎ板。板の内面に当てる面をビルドプレートへ置き、ナット窪みを上へ開く
 module
-side_panel_splice()
+side_panel_splice(thickness = splice_t, nut_depth = m4_nut_depth)
 {
+    assert(thickness - nut_depth >= 0.8 - 1e-6, "splice nut seat is too thin");
     difference()
     {
-        linear_extrude(splice_t) translate([ splice_r, splice_r ])
+        linear_extrude(thickness) translate([ splice_r, splice_r ])
             offset(r = splice_r, $fn = 64)
                 square(splice_size - 2 * [ splice_r, splice_r ]);
         for (x = [ splice_margin, splice_size[0] - splice_margin ],
@@ -233,11 +257,22 @@ side_panel_splice()
             translate([ x, y - splice_y, 0 ])
             {
                 translate([ 0, 0, -0.1 ])
-                    cylinder(d = m4_d, h = splice_t + 0.2, $fn = 48);
-                translate([ 0, 0, splice_t - m4_nut_depth ])
-                    nut_trap(m4_nut_flat, m4_nut_depth + 0.1, center = false);
+                    cylinder(d = m4_d, h = thickness + 0.2, $fn = 48);
+                translate([ 0, 0, thickness - nut_depth ])
+                    nut_trap(m4_nut_flat, nut_depth + 0.1, center = false);
             }
     }
+}
+
+// PC棚段用の薄型継ぎ板（厚さ4mm、M4×6mm用）
+module
+side_panel_shelf_splice()
+{
+    assert(len(shelf_seam_hole_y) == len(seam_hole_y) &&
+               [for (y = shelf_seam_hole_y) y - shelf_splice_y] ==
+                   [for (y = seam_hole_y) y - splice_y],
+           "shelf splice hole spacing must match splice");
+    side_panel_splice(shelf_splice_t, shelf_splice_nut_depth);
 }
 
 // 以下は組立表示用。面全体を印刷の向きのまま並べ、継ぎ目へ継ぎ板を当てる
@@ -257,8 +292,12 @@ side_panel_face(face, top = false, shelf = false)
         translate([ rear_end + rear_mid, 0, 0 ])
             side_panel_part(face, "l", top, shelf);
     }
-    if (!shelf)
-        for (seam = face_seams(face))
+    for (seam = face_seams(face))
+        if (shelf)
+            translate(
+                [ seam - splice_size[0] / 2, shelf_splice_y, shelf_pocket_t ])
+                side_panel_shelf_splice();
+        else
             translate([ seam - splice_size[0] / 2, splice_y, panel_t ])
                 side_panel_splice();
 }
@@ -295,8 +334,9 @@ place_rear(i)
     ]) rotate([ 90, 0, 0 ]) children();
 }
 
-// Bolt heads on outer panel face: top-row M6 + M4 seam bolts, or shelf-row
-// 3 M6 bolts per piece (1 column + 2 outermost 30cm-angle bolts, no M4 seam).
+// Bolt heads on panel face: top-row M6 + M4 seam bolts, or shelf-row
+// column M6 + M4 seam bolts on outer face and hidden 3 mm M6 heads behind
+// cover.
 module
 face_bolt_heads(face, top, shelf = false)
 {
@@ -307,16 +347,15 @@ face_bolt_heads(face, top, shelf = false)
             translate([ x, row_h - d, -4 ])
                 cylinder(d = 10 / cos(30), h = 4, $fn = 6);
     if (shelf) {
-        angle_bolts = shelf_frame_corner_bolts()[face == "side" ? 1 : 0];
         for (x = [ slot_x, length - slot_x ])
             translate([ x, shelf_col_bolt_y, -4 ])
                 cylinder(d = 10 / cos(30), h = 4, $fn = 6);
-        for (b = angle_bolts, x = [
-                 b - (corner_inset - col_t),
-                 length - (b - (corner_inset - col_t))
-             ])
-            translate([ x, shelf_hslot_y, -4 ])
-                cylinder(d = 10 / cos(30), h = 4, $fn = 6);
+        for (bx = shelf_angle_bolts_x(face), x = [ bx, length - bx ])
+            translate([ x, shelf_hslot_y, panel_t + col_t - 3 ])
+                cylinder(d = 10 / cos(30), h = 3, $fn = 6);
+        for (seam = face_seams(face), s = [ -1, 1 ], y = shelf_seam_hole_y)
+            translate([ seam + s * seam_hole_x, y, -2.4 ])
+                cylinder(d = 9.4, h = 2.4, $fn = 48);
     } else {
         for (seam = face_seams(face), s = [ -1, 1 ], y = seam_hole_y)
             translate([ seam + s * seam_hole_x, y, -2.4 ])

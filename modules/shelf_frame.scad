@@ -58,7 +58,6 @@ shelf_frame_angle_bolt_z() = outer_slot_z; // 30cm材へ留めるM6: 17.4
 function
 shelf_frame_angle_len() = (slot_count - 1) * slot_pitch + slot_len
                           + end_margin[0] + end_margin[1]; // 295
-function shelf_frame_outer_slot(edge) = slot_center(edge, 0);
 function
 shelf_frame_corner_bolts() = corner_bolts; // 柱の内角から [横, 奥]
 
