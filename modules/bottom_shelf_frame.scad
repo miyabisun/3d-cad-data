@@ -36,7 +36,7 @@ m6_col_tip = 2.6;
 // 30cm材下面板厚(2) + 逃げ(0.3) = 2.3 を部品底面のツライチ基準とする。
 z_clear = 0.3;
 base_z = angle_t + z_clear; // 2.3
-bend = 3;                   // 30cm材内曲げRの45度逃げ
+bend_chamfer = 1;           // 30cm材内角の1mm 45度面取り逃げ
 
 // 90cm柱（29.2×29.2×2）の脚先 (27.2) から 0.8mm 離した X/Y = 28.0 から
 // 30cm材手前 (gap_end) までを柱外面 (X/Y = -2) とツライチに 2mm 張り出す。
@@ -199,7 +199,7 @@ upper_base_fillet_x()
     }
 }
 
-// 30cm材の縦面(Y=-col_t..2)と内曲げRの45度逃げだけを切る（下面 Z=0..2.3
+// 30cm材の縦面(Y=-col_t..2)と内角の1mm 45度面取り逃げだけを切る（下面 Z=0..2.3
 // の切り欠きなし）。
 module
 angle_side_cut_x(x0, x1)
@@ -210,9 +210,9 @@ angle_side_cut_x(x0, x1)
         translate([ -col_t - 1, base_z - 1 ])
             square([ angle_t + col_t + 1, angle - base_z + 2 ]);
         polygon([[angle_t - 0.01, base_z - 1],
-                 [angle_t + bend, base_z - 1],
-                 [angle_t + bend, angle_t],
-                 [angle_t - 0.01, angle_t + bend]]);
+                 [angle_t + bend_chamfer, base_z - 1],
+                 [angle_t + bend_chamfer, base_z],
+                 [angle_t - 0.01, base_z + bend_chamfer]]);
     }
 }
 

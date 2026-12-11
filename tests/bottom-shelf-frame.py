@@ -62,7 +62,7 @@ def stadium(length, width):
 
 def angle_x(x0, slots):
     profile = ("union() { translate([-0.005,0]) square([2,30]); square([30,1.995]);"
-               " translate([1.995,1.995]) difference() { square(3); translate([3,3]) circle(r=3,$fn=48); } }")
+               " translate([1.995,1.995]) difference() { square(1); translate([1,1]) circle(r=1,$fn=48); } }")
     outer = "".join(f"translate([{x},-1,{OUTER_SLOT_Z}]) rotate([-90,0,0]) linear_extrude(4) {stadium(30, 7)}" for x in slots)
     bottom = "".join(f"translate([{x},{30 - 7.7 - 3.5},-1]) linear_extrude(4) {stadium(30, 7)}" for x in slots)
     return (f"difference() {{ translate([{x0},0,0]) rotate([90,0,90]) linear_extrude(295) {profile}"
@@ -231,11 +231,11 @@ def check(work, stls):
         col_sec = section(corner, work, axis, 24)
         assert not inside(col_sec, (-1.0, 15.0)), ("column corner recess missing", axis)
         assert inside(col_sec, (1.0, 15.0)), ("column corner wall missing", axis)
-        # 隙間区間は -2..20 まで張り出して柱外面とツライチ
+        # 隙間区間は -2..20 まで張り出して柱外面とツライチ、30cm材部は Y=2..20 + 1mm 45度面取り (Y+Z=5.3)
         loop_at(section(corner, work, axis, gap), (-COL_T, 20, BASE_Z, 30))
         arm = section(corner, work, axis, inner)
         loop_at(arm, (2, 20, BASE_Z, 30))
-        assert not inside(arm, (2.5, 3.5)) and inside(arm, (2.5, 5.5)) and inside(arm, (5.5, 2.6))
+        assert not inside(arm, (2.4, 2.6)) and inside(arm, (2.5, 3.1)) and inside(arm, (3.1, 2.5))
 
     # 柱への下段 M6 (Z=15, 下差し) と上段 M6 (Z=39, 上落とし) を両面で検証
     for axis in ["y", "x"]:
