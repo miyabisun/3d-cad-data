@@ -33,8 +33,10 @@ BOSS_SIZE = 33.0
 FILLET_R = 8.0
 FILLET_CX = 21.0 + math.sqrt((BOSS_R + FILLET_R) ** 2 - (20.0 + FILLET_R - 21.0) ** 2)
 FILLET_CY = 28.0
-UPPER_ARM = 27.0
-UPPER_WALL = 12.5
+UPPER_ARM = 27.2
+UPPER_WALL = 13.4
+UPPER_DIAG_SUM = 32.1  # X + Y <= 32.1 (M8 AF13.3 対辺 32.595 ギリギリまで増厚)
+UPPER_FILLET_R = 4.0
 COL_EXT_START = 28.0  # 90cm柱の脚先 27.2 + 逃げ 0.8
 COL_T = 2.0
 M6_COL_SEAT = 3.2
@@ -178,11 +180,31 @@ def check(work, stls):
     loop_at(bottom, (COLUMN_SLOT - r_m6_nut, COLUMN_SLOT + r_m6_nut, M6_COL_SEAT, M6_COL_SEAT + 5.4))
     loop_at(bottom, (M6_COL_SEAT, M6_COL_SEAT + 5.4, COLUMN_SLOT - r_m6_nut, COLUMN_SLOT + r_m6_nut))
 
-    # 上段 L 字タワー (Z=30..48): 27×27・壁厚 12.5・M8 中心 (21,21) は上へ完全開放
-    tower_sec = section(corner, work, "z", 32.0)
+    # 上段 L 字タワー (支柱、Z=30..48): 27.2×27.2・壁厚 13.4・内隅45度ガセット (X+Y=32.1)。
+    # L字アングル接触面 (X=0 / Y=0) の端 (27.2, 0) / (0, 27.2) に R を入れず面接触させ、
+    # M8 中心 (21,21) のナット落下経路は上へ完全開放する。
+    tower_sec = section(corner, work, "z", 36.0)
     loop_at(tower_sec, (0, UPPER_ARM, 0, UPPER_ARM))
+    # 柱接触面端に R がないこと (コーナー直近 0.2mm が詰まっている)
+    assert inside(tower_sec, (UPPER_ARM - 0.2, 0.2)), "radius remains on X-end column face"
+    assert inside(tower_sec, (0.2, UPPER_ARM - 0.2)), "radius remains on Y-end column face"
+    # 増厚した壁 (13.4) と内隅45度ガセット (X+Y=32.1) が詰まっており、M8 落下経路は空いている
+    assert inside(tower_sec, (25.0, UPPER_WALL - 0.2)) and inside(tower_sec, (UPPER_WALL - 0.2, 25.0))
+    assert inside(tower_sec, (15.8, 15.8)), "diagonal corner reinforcement missing"
     assert not inside(tower_sec, (mx, my)), "upper tower must leave M8 pocket open"
-    assert not inside(tower_sec, (15.0, 15.0)), "upper tower inner corner should clear M8 entry"
+    assert not inside(tower_sec, (16.2, 16.2)), "upper tower encroaches on M8 diagonal"
+
+    # 支柱と横腕の接合部 (X=27.2..31.2 / Y=27.2..31.2, Z=30..34) に R4 フィレットがあること
+    for axis in ["y", "x"]:
+        fillet_sec = section(corner, work, axis, 6.0)
+        cx, cz = UPPER_ARM + UPPER_FILLET_R, 30.0 + UPPER_FILLET_R
+        arc = [(u, z) for loop in fillet_sec for u, z in loop
+               if UPPER_ARM + 0.1 < u < cx - 0.1 and 30.1 < z < cz - 0.1]
+        assert len(arc) > 5, ("upper tower R4 base fillet is missing", axis)
+        assert all(abs(math.hypot(u - cx, z - cz) - UPPER_FILLET_R) < 0.03 for u, z in arc), (axis, arc[:5])
+        # L字アングル接触面直近 (Y=0.2 / X=0.2) でも R4 フィレットが欠けずに通っている
+        edge_sec = section(corner, work, axis, 0.2)
+        assert inside(edge_sec, (UPPER_ARM + 1.0, 31.0)), ("R4 fillet missing at column face", axis)
 
     # M8 座面 (Z=2.3..11.5: 厚 9.2mm) とナット窪み (Z=11.5..30.0: AF13.3 対辺が45度正対)
     r_m8 = hex_r(13.3)

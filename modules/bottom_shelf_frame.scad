@@ -53,11 +53,14 @@ lower_m6_z = 15;
 upper_m6_z = 39;
 top_z = 48; // 上段M6通し天井(42.2)の上に 5.8mm の余肉
 
-// 上段柱M6用のL字タワー (Z = 30..48): ケース出し入れ幅と M8 開放性を保つため
-// 27×27 のL字壁（壁厚 12.5、内隅 R5）とする。
-upper_arm = 27;
-upper_wall = 12.5;
-upper_inner_r = 5;
+// 上段柱M6用のL字タワー（支柱、Z = 30..48）:
+// 90cm柱脚幅 27.2mm いっぱいに広げ、M8ナット窪み (AF13.3 最小 X/Y = 13.583、
+// 対角 X+Y = 32.595) ギリギリまで壁厚 13.4mm・内隅45度ガセット X+Y = 32.1
+// で増厚する。横腕との接合は Z = 30..34 に R4 フィレットを入れる。
+upper_arm = col_leg; // 27.2
+upper_wall = 13.4;
+upper_diag_sum = 32.1;
+upper_fillet_r = 4;
 
 // M8 ゴム足: 座面厚 9.2mm は既存 corner_rubber_foot.scad と同一。
 // 正立印刷のため M8 ナット窪みは上へ広がり、座面ブリッジは不要。
@@ -92,8 +95,12 @@ assert(m8_center - (m8_nut_flat / sqrt(3)) * cos(15) -
        "wall between column M6 tip relief and M8 nut pocket is too thin");
 assert(m6_col_seat + m6_nut_depth + m6_col_tip <= upper_wall - 1.2,
        "upper tower back wall behind M6 tip relief is too thin");
-assert(upper_wall < m8_center - (m8_nut_flat / sqrt(3)) * cos(15) - 1.0,
+assert(upper_wall < m8_center - (m8_nut_flat / sqrt(3)) * cos(15) - 0.15,
        "upper tower encroaches on M8 nut drop path");
+assert(upper_diag_sum < 2 * m8_center - (m8_nut_flat / 2) * sqrt(2) - 0.4,
+       "upper tower diagonal gusset encroaches on M8 nut flat");
+assert(upper_arm + upper_fillet_r < 35,
+       "upper tower R4 fillet approaches PC case X-clearance");
 assert(fillet_cx < gap_end[1], "foot boss fillet approaches 30cm angle gap");
 assert(col_ext_start < gap_end[1],
        "column outer extension has no room before 30cm angle");
@@ -155,16 +162,40 @@ lower_body_2d()
 module
 upper_tower_2d()
 {
-    offset(r = corner_r, $fn = 64) offset(delta = -corner_r) union()
+    diag_leg = upper_diag_sum - upper_wall; // 18.7
+    difference()
     {
-        square([ upper_arm, upper_wall ]);
-        square([ upper_wall, upper_arm ]);
-        translate([ upper_wall, upper_wall ]) difference()
+        polygon([
+            [ 0, 0 ],
+            [ upper_arm, 0 ],
+            [ upper_arm, upper_wall ],
+            [ diag_leg, upper_wall ],
+            [ upper_wall, diag_leg ],
+            [ upper_wall, upper_arm ],
+            [ 0, upper_arm ]
+        ]);
+        // 柱の内曲げR逃げ (0, 0) のみ lower_body_2d と揃えて R2 とし、
+        // L字アングル接触面端 (27.2, 0) / (0, 27.2) には R を入れない。
+        translate([ -0.1, -0.1 ]) difference()
         {
-            square(upper_inner_r);
-            translate([ upper_inner_r, upper_inner_r ])
-                circle(r = upper_inner_r, $fn = 64);
+            square(corner_r + 0.1);
+            translate([ corner_r + 0.1, corner_r + 0.1 ])
+                circle(r = corner_r, $fn = 64);
         }
+    }
+}
+
+// 支柱端 (X = upper_arm) と横腕上面 (Z = angle) を R4
+// の凹フィレットで接合する。
+module
+upper_base_fillet_x()
+{
+    translate([ upper_arm, upper_wall, angle ]) rotate([ 90, 0, 0 ])
+        linear_extrude(upper_wall) difference()
+    {
+        translate([ -0.1, -0.1 ]) square(upper_fillet_r + 0.1);
+        translate([ upper_fillet_r, upper_fillet_r ])
+            circle(r = upper_fillet_r, $fn = 64);
     }
 }
 
@@ -236,6 +267,8 @@ bottom_shelf_frame_corner()
                 lower_body_2d();
             translate([ 0, 0, base_z ]) linear_extrude(top_z - base_z)
                 upper_tower_2d();
+            upper_base_fillet_x();
+            mirror([ 1, -1, 0 ]) upper_base_fillet_x();
         }
         // 30cm材の縦面逃げ＋内曲げR 45度逃げ（下面切り欠きなし）
         angle_side_cut_x(gap_end[0], arm_end[0] + 1);
