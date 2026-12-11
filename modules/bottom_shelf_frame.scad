@@ -38,6 +38,13 @@ z_clear = 0.3;
 base_z = angle_t + z_clear; // 2.3
 bend = 3;                   // 30cm材内曲げRの45度逃げ
 
+// 90cm柱（29.2×29.2×2）の脚先 (27.2) から 0.8mm 離した X/Y = 28.0 から
+// 30cm材手前 (gap_end) までを柱外面 (X/Y = -2) とツライチに 2mm 張り出す。
+col_t = 2;
+col_leg = 29.2 - col_t; // 27.2
+col_clear = 0.8;
+col_ext_start = col_leg + col_clear; // 28.0
+
 // 柱最下段の長穴 (30mm) の上下端へ当てる2本の M6 (間隔 24mm)。
 // 下段 Z = 15 が既存 shelf_frame_column_bolt_z() と一致し、標準柱
 // （下端から長穴 11.5..41.5mm）では Z_col = Z - 0.5 → 30cm材は Z_col =
@@ -88,6 +95,8 @@ assert(m6_col_seat + m6_nut_depth + m6_col_tip <= upper_wall - 1.2,
 assert(upper_wall < m8_center - (m8_nut_flat / sqrt(3)) * cos(15) - 1.0,
        "upper tower encroaches on M8 nut drop path");
 assert(fillet_cx < gap_end[1], "foot boss fillet approaches 30cm angle gap");
+assert(col_ext_start < gap_end[1],
+       "column outer extension has no room before 30cm angle");
 
 module
 foot_boss_raw_2d()
@@ -130,6 +139,13 @@ lower_body_2d()
             square([ arm_end[0], arm_w ]);
             square([ arm_w, arm_end[1] ]);
         }
+        // 柱〜30cm材の隙間区間のみ 2mm 外側 (-col_t)
+        // へ張り出し、90cm柱外面とツライチにする （30cm材区間は
+        // angle_side_cut_x が gap_end で一括カットする）
+        translate([ col_ext_start, -col_t ])
+            square([ arm_end[0] - col_ext_start - corner_r, col_t + 1 ]);
+        translate([ -col_t, col_ext_start ])
+            square([ col_t + 1, arm_end[1] - col_ext_start - corner_r ]);
         foot_boss_2d();
         boss_arm_fillet_x_2d();
         mirror([ 1, -1 ]) boss_arm_fillet_x_2d();
@@ -152,7 +168,7 @@ upper_tower_2d()
     }
 }
 
-// 30cm材の縦面(Y=0..2)と内曲げRの45度逃げだけを切る（下面 Z=0..2.3
+// 30cm材の縦面(Y=-col_t..2)と内曲げRの45度逃げだけを切る（下面 Z=0..2.3
 // の切り欠きなし）。
 module
 angle_side_cut_x(x0, x1)
@@ -160,8 +176,8 @@ angle_side_cut_x(x0, x1)
     translate([ x0, 0, 0 ]) rotate([ 90, 0, 90 ])
         linear_extrude(x1 - x0) union()
     {
-        translate([ -1, base_z - 1 ])
-            square([ angle_t + 1, angle - base_z + 2 ]);
+        translate([ -col_t - 1, base_z - 1 ])
+            square([ angle_t + col_t + 1, angle - base_z + 2 ]);
         polygon([[angle_t - 0.01, base_z - 1],
                  [angle_t + bend, base_z - 1],
                  [angle_t + bend, angle_t],

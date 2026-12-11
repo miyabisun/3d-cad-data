@@ -35,6 +35,8 @@ FILLET_CX = 21.0 + math.sqrt((BOSS_R + FILLET_R) ** 2 - (20.0 + FILLET_R - 21.0)
 FILLET_CY = 28.0
 UPPER_ARM = 27.0
 UPPER_WALL = 12.5
+COL_EXT_START = 28.0  # 90cm柱の脚先 27.2 + 逃げ 0.8
+COL_T = 2.0
 M6_COL_SEAT = 3.2
 CASE = (35, 465, 80, 320)
 
@@ -140,8 +142,9 @@ def check(work, stls):
     brace = use_stl("brace_l", use_flat)
 
     # 正立印刷向き (Z=2.3 がビルドプレート、Z=48 が頂上 → 高さ 45.7mm) と使用向き
-    near(bounds(closed_mesh(stls["corner_l"])), (0, 149, 0, 99, 0, TOP_Z - BASE_Z))
-    near(bounds(closed_mesh(corner)), (0, 149, 0, 99, BASE_Z, TOP_Z))
+    # 柱〜30cm材の隙間区間 (28..101.3 / 28..51.3) が 2mm 外側 (-2) へ張り出す
+    near(bounds(closed_mesh(stls["corner_l"])), (-COL_T, 149, -COL_T, 99, 0, TOP_Z - BASE_Z))
+    near(bounds(closed_mesh(corner)), (-COL_T, 149, -COL_T, 99, BASE_Z, TOP_Z))
 
     # サポート不要の小さな水平ブリッジのみ (M8 座面は上向きのためブリッジ不要):
     # 下段柱M6 (Z=15): 通し天井 15.9・下差し溝天井 17.9
@@ -150,9 +153,9 @@ def check(work, stls):
     expected_bridges = {15.9, 17.9, 18.3, 39.9}
     assert overhangs(stls["corner_l"]) == expected_bridges, (overhangs(stls["corner_l"]), expected_bridges)
 
-    # 棚枠部 (Z=29.9) 外形: R12 ボス円弧と解析的 R8 凹フィレット
+    # 棚枠部 (Z=29.9) 外形: R12 ボス円弧と解析的 R8 凹フィレット、柱切欠き (0..28) と隙間張出し (-2)
     shelf_top = section(corner, work, "z", 29.9)
-    outline = loop_at(shelf_top, (0, 149, 0, 99))
+    outline = loop_at(shelf_top, (-COL_T, 149, -COL_T, 99))
     mx, my = M8_CENTER
     r12_arc = [(x, y) for x, y in outline if 25.5 < x < 32.0 and 25.5 < y < 32.0]
     assert len(r12_arc) > 5, "boss R12 arc is missing"
@@ -165,11 +168,11 @@ def check(work, stls):
         assert len(arc) > 5, ("boss-to-arm R8 fillet arc is missing", cx, cy)
         assert all(abs(math.hypot(x - cx, y - cy) - FILLET_R) < 0.03 for x, y in arc)
 
-    # 底面 (Z=2.4) は 30cm 材下面切り欠きなしの全面ツライチ (腕も 149×99 まで接地)
+    # 底面 (Z=2.4) は 30cm 材下面切り欠きなしの全面ツライチ (張出し部も含め全面接地)
     # 外周 + M8通し穴 + 下段柱M6下差し溝×2 の計4ループ
     bottom = section(corner, work, "z", BASE_Z + 0.1)
     assert len(bottom) == 4, len(bottom)
-    loop_at(bottom, (0, 149, 0, 99))
+    loop_at(bottom, (-COL_T, 149, -COL_T, 99))
     loop_at(bottom, (mx - 4.2, mx + 4.2, my - 4.2, my + 4.2))
     r_m6_nut = hex_r(10.4)
     loop_at(bottom, (COLUMN_SLOT - r_m6_nut, COLUMN_SLOT + r_m6_nut, M6_COL_SEAT, M6_COL_SEAT + 5.4))
@@ -199,9 +202,15 @@ def check(work, stls):
         assert inside(sec_z, (19.0, 11.3)) and inside(sec_z, (11.3, 19.0)), ("M6 tip relief back wall breached", z)
         assert inside(sec_z, (19.0, 12.4)) and inside(sec_z, (12.4, 19.0)), ("M6-to-M8 / tower back wall breached", z)
 
-    # 30cm材の腕断面: 底面は Z=2.3 ツライチ、隙間部は Y=0..20、30cm材部は Y=2..20 + 曲げR 45度逃げ
+    # 30cm材の腕断面: 底面は Z=2.3 ツライチ。柱部 (X=24) は Y=0..20 (柱切り欠き)、
+    # 柱〜30cm材隙間 (X=60 / Y=45) は Y=-2..20 (柱外面ツライチ)、30cm材部 (X=120 / Y=90) は Y=2..20 + 曲げR 45度逃げ
     for axis, gap, inner in [("x", 60, 120), ("y", 45, 90)]:
-        loop_at(section(corner, work, axis, gap), (0, 20, BASE_Z, 30))
+        # 90cm柱の脚 (27.2) の内側では -2..0 が切り欠かれて柱が入る
+        col_sec = section(corner, work, axis, 24)
+        assert not inside(col_sec, (-1.0, 15.0)), ("column corner recess missing", axis)
+        assert inside(col_sec, (1.0, 15.0)), ("column corner wall missing", axis)
+        # 隙間区間は -2..20 まで張り出して柱外面とツライチ
+        loop_at(section(corner, work, axis, gap), (-COL_T, 20, BASE_Z, 30))
         arm = section(corner, work, axis, inner)
         loop_at(arm, (2, 20, BASE_Z, 30))
         assert not inside(arm, (2.5, 3.5)) and inside(arm, (2.5, 5.5)) and inside(arm, (5.5, 2.6))
@@ -278,7 +287,7 @@ def check(work, stls):
         assert len(a) == len(b) and all(abs(u - v) < 0.03 for p, q in zip(a, b) for u, v in zip(p, q)), z
 
     # assembly.scad の primary / secondary が両方生成でき、体積重複しない
-    near(bounds(read_vertices(stls["asm_primary"])), (0, 500, 0, 400, BASE_Z, TOP_Z))
+    near(bounds(read_vertices(stls["asm_primary"])), (-COL_T, 500 + COL_T, -COL_T, 400 + COL_T, BASE_Z, TOP_Z))
     sec_b = bounds(read_vertices(stls["asm_secondary"]))
     assert sec_b[0] < 0 and sec_b[1] > 500 and sec_b[4] < 0 and sec_b[5] > TOP_Z, sec_b
     no_collision(f'import("{stls["asm_primary"]}");', f'import("{stls["asm_secondary"]}");')
