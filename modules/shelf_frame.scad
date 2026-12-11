@@ -52,6 +52,24 @@ case_min = (rack - case_size) / 2; // [35, 80]
 
 // 他のモジュールが棚の30cm材・ボルト位置を引くための値
 function
+shelf_frame_rack() = rack;
+function
+shelf_frame_angle() = angle;
+function
+shelf_frame_angle_t() = angle_t;
+function
+shelf_frame_column_slot() = column_slot;
+function
+shelf_frame_arm_w() = arm_w;
+function
+shelf_frame_arm_end() = arm_end;
+function
+shelf_frame_gap_end() = gap_end;
+function
+shelf_frame_corner_r() = corner_r;
+function
+shelf_frame_m6_params() = [ m6_pass_flat, m6_nut_flat, m6_nut_depth, m6_seat ];
+function
 shelf_frame_column_bolt_z() = angle / 2; // 柱へ留めるM6: 15
 function
 shelf_frame_angle_bolt_z() = outer_slot_z; // 30cm材へ留めるM6: 17.4
