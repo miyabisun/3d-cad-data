@@ -163,16 +163,17 @@ module
 upper_tower_2d()
 {
     diag_leg = upper_diag_sum - upper_wall; // 18.7
+    ext = upper_arm + upper_fillet_r; // 31.2 (R4付け根込みの単一押し出し)
     difference()
     {
         polygon([
             [ 0, 0 ],
-            [ upper_arm, 0 ],
-            [ upper_arm, upper_wall ],
+            [ ext, 0 ],
+            [ ext, upper_wall ],
             [ diag_leg, upper_wall ],
             [ upper_wall, diag_leg ],
-            [ upper_wall, upper_arm ],
-            [ 0, upper_arm ]
+            [ upper_wall, ext ],
+            [ 0, ext ]
         ]);
         // 柱の内曲げR逃げ (0, 0) のみ lower_body_2d と揃えて R2 とし、
         // L字アングル接触面端 (27.2, 0) / (0, 27.2) には R を入れない。
@@ -185,18 +186,27 @@ upper_tower_2d()
     }
 }
 
-// 支柱端 (X = upper_arm) と横腕上面 (Z = angle) を R4
-// の凹フィレットで接合する。
+// 支柱端 (X = upper_arm..31.2) の R4 凹フィレットより上を切り落とす。
+// union の共面スリバーを出さず面積0三角形を完全に防ぐ。
 module
-upper_base_fillet_x()
+upper_base_fillet_cut_x()
 {
-    translate([ upper_arm, upper_wall, angle ]) rotate([ 90, 0, 0 ])
-        linear_extrude(upper_wall) difference()
-    {
-        translate([ -0.1, -0.1 ]) square(upper_fillet_r + 0.1);
-        translate([ upper_fillet_r, upper_fillet_r ])
-            circle(r = upper_fillet_r, $fn = 64);
-    }
+    steps = 16;
+    pts = concat(
+        [ [ 0, top_z - angle + 1 ], [ 0, upper_fillet_r ] ],
+        [for (i = [1:steps - 1]) let(
+            a = 180 +
+                i * 90 / steps)[upper_fillet_r + upper_fillet_r * cos(a),
+                                upper_fillet_r + upper_fillet_r * sin(a)]],
+        [[upper_fillet_r, 0],
+         [upper_fillet_r + 1, 0],
+         [upper_fillet_r + 1, top_z - angle + 1]]);
+    multmatrix([
+        [ 1, 0, 0, upper_arm ],
+        [ 0, 0, -1, upper_wall + 1 ],
+        [ 0, 1, 0, angle ],
+        [ 0, 0, 0, 1 ]
+    ]) linear_extrude(upper_wall + 2) polygon(pts);
 }
 
 // 30cm材の縦面(Y=-col_t..2)と内角の1mm 45度面取り逃げだけを切る（下面 Z=0..2.3
@@ -265,10 +275,15 @@ bottom_shelf_frame_corner()
         {
             translate([ 0, 0, base_z ]) linear_extrude(angle - base_z)
                 lower_body_2d();
-            translate([ 0, 0, base_z ]) linear_extrude(top_z - base_z)
-                upper_tower_2d();
-            upper_base_fillet_x();
-            mirror([ 1, -1, 0 ]) upper_base_fillet_x();
+            difference()
+            {
+                translate([ 0, 0, base_z ]) linear_extrude(top_z - base_z)
+                    upper_tower_2d();
+                // 支柱端の R4 凹フィレットより上を支柱単体から切り落とす
+                // （lower_body_2d の Z=30 面と共面干渉させない）
+                upper_base_fillet_cut_x();
+                mirror([ 1, -1, 0 ]) upper_base_fillet_cut_x();
+            }
         }
         // 30cm材の縦面逃げ＋内曲げR 45度逃げ（下面切り欠きなし）
         angle_side_cut_x(gap_end[0], arm_end[0] + 1);

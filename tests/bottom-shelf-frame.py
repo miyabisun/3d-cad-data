@@ -145,6 +145,14 @@ def check(work, stls):
 
     # 正立印刷向き (Z=2.3 がビルドプレート、Z=48 が頂上 → 高さ 45.7mm) と使用向き
     # 柱〜30cm材の隙間区間 (28..101.3 / 28..51.3) が 2mm 外側 (-2) へ張り出す
+    for key in ["corner_l", "corner_r"]:
+        verts = closed_mesh(stls[key])
+        for i in range(0, len(verts), 3):
+            p, q, r = verts[i:i + 3]
+            u = (q[0] - p[0], q[1] - p[1], q[2] - p[2])
+            w = (r[0] - p[0], r[1] - p[1], r[2] - p[2])
+            area2 = (u[1] * w[2] - u[2] * w[1]) ** 2 + (u[2] * w[0] - u[0] * w[2]) ** 2 + (u[0] * w[1] - u[1] * w[0]) ** 2
+            assert area2 > 1e-12, (key, "zero-area triangle breaks 3MF slicers", p, q, r)
     near(bounds(closed_mesh(stls["corner_l"])), (-COL_T, 149, -COL_T, 99, 0, TOP_Z - BASE_Z))
     near(bounds(closed_mesh(corner)), (-COL_T, 149, -COL_T, 99, BASE_Z, TOP_Z))
 
