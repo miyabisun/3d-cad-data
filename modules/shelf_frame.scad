@@ -68,6 +68,28 @@ shelf_frame_gap_end() = gap_end;
 function
 shelf_frame_corner_r() = corner_r;
 function
+shelf_frame_case_min() = case_min;
+function
+shelf_frame_post() = post;
+function
+shelf_frame_post_inset() = post_inset;
+function
+shelf_frame_margin() = margin;
+function
+shelf_frame_gap_clear() = gap_clear;
+function
+shelf_frame_side_clear() = side_clear;
+function
+shelf_frame_brace_w() = brace_w;
+function
+shelf_frame_gap_bolt() = gap_bolt;
+function
+shelf_frame_bottom_slot_y() = bottom_slot_y;
+function
+shelf_frame_brace_bolts() = brace_bolts;
+function
+shelf_frame_brace_pad() = brace_pad;
+function
 shelf_frame_m6_params() = [ m6_pass_flat, m6_nut_flat, m6_nut_depth, m6_seat ];
 function
 shelf_frame_column_bolt_z() = angle / 2; // 柱へ留めるM6: 15

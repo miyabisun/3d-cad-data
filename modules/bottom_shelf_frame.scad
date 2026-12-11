@@ -2,14 +2,15 @@ use <bolts.scad>
 use <shelf_frame.scad>
 use <slide_rail_outer_bracket.scad>
 
-// 最下層専用の足（M8ゴム足）＋PC棚枠（30cm材）の統合コーナー部品。
+// 最下層専用の足（M8ゴム足）＋PC棚枠一式（コーナー・筋交い・辺の支え）。
 // 座標（使用姿勢）: 手前左の柱（90cm材）の内側2面の交点が X = 0, Y = 0。
-// Z = 0 が30cm材の下面（+30 が上面）。30cm材下面の切り欠きを廃し、部品底面を
-// Z = 2.3（30cm材下面板厚 2 + 逃げ 0.3）で全面ツライチにすることで、正立印刷
-// （Z = 2.3 がビルドプレート）と下側M6（Z = 15）へのPC棚配置を両立する。
-// 柱の最下段長穴（7×30mm）の上下端へ2本のM6（Z = 15 / 39、間隔24mm）を当てて
-// 柱の上下ズレを機械的に止める。既存の30cm材・筋交い (brace)・辺の支え
-// (mid_*)・ PC棚段サイドパネル (side_row_*) をそのまま共用できる。
+// Z = 0 が30cm材の下面（+30 が上面）。
+// 柱外面（X/Y = -2）・隙間区間・30cm材外面をすべて -2mm
+// で全周ツライチに揃える。 そのため 30cm材は縦面 -2..0・下面 -2..28（内面
+// 0mm、下面長穴中心 16.8mm）となり、 筋交い・辺の支えも 2mm
+// 外側へ追従させた最下層専用部品を使う（PCケース受け柱位置は不変）。
+// コーナー部品は底面を Z = 2.3 で全面ツライチとし、正立印刷＋下側M6（Z =
+// 15）へPC棚を置く。
 
 rack = shelf_frame_rack();
 angle = shelf_frame_angle();
@@ -21,6 +22,16 @@ arm_end = shelf_frame_arm_end();
 gap_end = shelf_frame_gap_end();
 corner_bolts = shelf_frame_corner_bolts();
 corner_r = shelf_frame_corner_r();
+case_min = shelf_frame_case_min();
+post = shelf_frame_post();
+post_inset = shelf_frame_post_inset();
+margin = shelf_frame_margin();
+gap_clear = shelf_frame_gap_clear();
+side_clear = shelf_frame_side_clear();
+brace_w = shelf_frame_brace_w();
+gap_bolt = shelf_frame_gap_bolt();
+brace_bolts = shelf_frame_brace_bolts();
+brace_pad = shelf_frame_brace_pad();
 
 m6 = shelf_frame_m6_params();
 m6_pass_flat = m6[0];
@@ -33,17 +44,20 @@ m6_nut_depth = m6[2];
 m6_col_seat = 3.2;
 m6_col_tip = 2.6;
 
-// 30cm材下面板厚(2) + 逃げ(0.3) = 2.3 を部品底面のツライチ基準とする。
+// 30cm材下面板厚(2) + 逃げ(0.3) = 2.3 をコーナー部品底面のツライチ基準とする。
 z_clear = 0.3;
 base_z = angle_t + z_clear; // 2.3
 bend_chamfer = 1;           // 30cm材内角の1mm 45度面取り逃げ
 
-// 90cm柱（29.2×29.2×2）の脚先 (27.2) から 0.8mm 離した X/Y = 28.0 から
-// 30cm材手前 (gap_end) までを柱外面 (X/Y = -2) とツライチに 2mm 張り出す。
+// 90cm柱（29.2×29.2×2）の外面 (-col_t = -2)
+// に合わせて隙間区間と30cm材を2mm外へ出す。
 col_t = 2;
 col_leg = 29.2 - col_t; // 27.2
 col_clear = 0.8;
-col_ext_start = col_leg + col_clear; // 28.0
+col_ext_start = col_leg + col_clear;                     // 28.0
+angle_inner_face = 0;                                    // -col_t + angle_t = 0
+angle_inner_edge = angle - col_t;                        // 28.0
+bottom_slot_y_ext = shelf_frame_bottom_slot_y() - col_t; // 16.8
 
 // 柱最下段の長穴 (30mm) の上下端へ当てる2本の M6 (間隔 24mm)。
 // 下段 Z = 15 が既存 shelf_frame_column_bolt_z() と一致し、標準柱
@@ -148,7 +162,8 @@ lower_body_2d()
         }
         // 柱〜30cm材の隙間区間のみ 2mm 外側 (-col_t)
         // へ張り出し、90cm柱外面とツライチにする （30cm材区間は
-        // angle_side_cut_x が gap_end で一括カットする）
+        // angle_side_cut_x が gap_end で縦面2mmだけカットし、30cm材外面も
+        // -col_t で揃う）
         translate([ col_ext_start, -col_t ])
             square([ arm_end[0] - col_ext_start - corner_r, col_t + 1 ]);
         translate([ -col_t, col_ext_start ])
@@ -209,8 +224,8 @@ upper_base_fillet_cut_x()
     ]) linear_extrude(upper_wall + 2) polygon(pts);
 }
 
-// 30cm材の縦面(Y=-col_t..2)と内角の1mm 45度面取り逃げだけを切る（下面 Z=0..2.3
-// の切り欠きなし）。
+// 30cm材の縦面 (Y = -col_t..0) と内角の1mm 45度面取り逃げだけを切る（下面
+// Z=0..2.3 の切り欠きなし）。
 module
 angle_side_cut_x(x0, x1)
 {
@@ -218,11 +233,11 @@ angle_side_cut_x(x0, x1)
         linear_extrude(x1 - x0) union()
     {
         translate([ -col_t - 1, base_z - 1 ])
-            square([ angle_t + col_t + 1, angle - base_z + 2 ]);
-        polygon([[angle_t - 0.01, base_z - 1],
-                 [angle_t + bend_chamfer, base_z - 1],
-                 [angle_t + bend_chamfer, base_z],
-                 [angle_t - 0.01, base_z + bend_chamfer]]);
+            square([ angle_t + 1, angle - base_z + 2 ]);
+        polygon([[angle_inner_face - 0.01, base_z - 1],
+                 [angle_inner_face + bend_chamfer, base_z - 1],
+                 [angle_inner_face + bend_chamfer, base_z],
+                 [angle_inner_face - 0.01, base_z + bend_chamfer]]);
     }
 }
 
@@ -285,7 +300,8 @@ bottom_shelf_frame_corner()
                 mirror([ 1, -1, 0 ]) upper_base_fillet_cut_x();
             }
         }
-        // 30cm材の縦面逃げ＋内曲げR 45度逃げ（下面切り欠きなし）
+        // 30cm材の縦面逃げ (Y = -2..0) ＋内角1mm
+        // 45度面取り逃げ（下面切り欠きなし）
         angle_side_cut_x(gap_end[0], arm_end[0] + 1);
         mirror([ 1, -1, 0 ]) angle_side_cut_x(gap_end[1], arm_end[1] + 1);
 
@@ -298,13 +314,12 @@ bottom_shelf_frame_corner()
         m6_y_col_top_entry(column_slot, upper_m6_z, top_z);
         mirror([ 1, -1, 0 ]) m6_y_col_top_entry(column_slot, upper_m6_z, top_z);
 
-        // 30cm材縦面の1番目長穴への M6×2本ずつ（既存 shelf_frame_corner
-        // と同一）
+        // 30cm材縦面の1番目長穴への M6×2本ずつ（内面 Y = 0 基準）
         for (x = corner_bolts[0])
-            m6_y_with_channel(x, angle_t, outer_slot_z, angle);
+            m6_y_with_channel(x, angle_inner_face, outer_slot_z, angle);
         for (y = corner_bolts[1])
             mirror([ 1, -1, 0 ])
-                m6_y_with_channel(y, angle_t, outer_slot_z, angle);
+                m6_y_with_channel(y, angle_inner_face, outer_slot_z, angle);
 
         // M8 ゴム足穴・ナット窪み
         m8_foot_cut();
@@ -317,6 +332,145 @@ bottom_shelf_frame_corner_print(mirrored = false)
 {
     mirror([ mirrored ? 1 : 0, 0, 0 ]) translate([ 0, 0, -base_z ])
         bottom_shelf_frame_corner();
+}
+
+// --- 2mm 外出し 30cm材へ追従する最下層専用の筋交い・辺の支え ---
+
+// 下面に置く部品の、縦面側 (Y = 0) の下角を 1mm 45度で落とす。
+module
+bottom_bend_relief_x(x0, x1)
+{
+    translate([ x0, 0, 0 ]) rotate([ 90, 0, 90 ]) linear_extrude(x1 - x0)
+        polygon([
+            [ -1, -1 ],
+            [ angle_inner_face + bend_chamfer, -1 ],
+            [ angle_inner_face + bend_chamfer, angle_t ],
+            [ angle_inner_face, angle_t + bend_chamfer ],
+            [ -1, angle_t + bend_chamfer ]
+        ]);
+}
+
+// 下面の長穴に置く台座（X方向の30cm材、Y = 0.3..28.0）。
+module
+bottom_pad_x_2d(x0, x1)
+{
+    translate([ x0, angle_inner_face + side_clear ])
+        square([ x1 - x0, angle_inner_edge - angle_inner_face - side_clear ]);
+}
+
+corner_post = case_min + [ post_inset, post_inset ]; // [37, 82]（不変）
+c1 = [ arm_end[0], angle_inner_edge ];               // [149, 28]
+c2 = [ angle_inner_edge, arm_end[1] ];               // [28, 99]
+brace_dir = (c2 - c1) / norm(c2 - c1);
+brace_n = [ -brace_dir[1], brace_dir[0] ] * (brace_dir[0] < 0 ? -1 : 1);
+brace_off = gap_clear + brace_w / 2;
+brace_p = c1 + brace_n * brace_off;
+brace_e1 =
+    brace_p + brace_dir * ((bottom_slot_y_ext - brace_p[1]) / brace_dir[1]);
+brace_e2 =
+    brace_p + brace_dir * ((bottom_slot_y_ext - brace_p[0]) / brace_dir[0]);
+
+module
+bottom_brace_strip_2d()
+{
+    l = norm(brace_e2 - brace_e1);
+    translate(brace_e1) rotate(atan2(brace_dir[1], brace_dir[0]))
+        translate([ 0, -brace_w / 2 ]) square([ l, brace_w ]);
+}
+
+module
+bottom_shelf_frame_brace()
+{
+    assert(arm_end[0] < brace_pad[0][0] && arm_end[1] < brace_pad[1][0],
+           "brace pad overlaps the corner arm");
+    for (p = [
+             brace_e1 + brace_n * brace_w / 2,
+             brace_e1 - brace_n * brace_w / 2
+         ])
+        assert(p[0] > brace_pad[0][0] && p[0] < brace_pad[0][1] &&
+                   p[1] > angle_inner_face + side_clear &&
+                   p[1] < angle_inner_edge,
+               "brace misses the front pad");
+    for (p = [
+             brace_e2 + brace_n * brace_w / 2,
+             brace_e2 - brace_n * brace_w / 2
+         ])
+        assert(p[1] > brace_pad[1][0] && p[1] < brace_pad[1][1] &&
+                   p[0] > angle_inner_face + side_clear &&
+                   p[0] < angle_inner_edge,
+               "brace misses the side pad");
+    difference()
+    {
+        post_on_base()
+        {
+            offset(r = corner_r, $fn = 64) offset(delta = -corner_r)
+                offset(r = -5, $fn = 64) offset(delta = 5) union()
+            {
+                bottom_pad_x_2d(brace_pad[0][0], brace_pad[0][1]);
+                mirror([ 1, -1 ])
+                    bottom_pad_x_2d(brace_pad[1][0], brace_pad[1][1]);
+                bottom_brace_strip_2d();
+                translate(corner_post) square(post);
+            }
+            post_2d(corner_post);
+        }
+        bottom_bend_relief_x(brace_pad[0][0] - 1, brace_pad[0][1] + 1);
+        mirror([ 1, -1, 0 ])
+            bottom_bend_relief_x(brace_pad[1][0] - 1, brace_pad[1][1] + 1);
+        for (x = brace_bolts[0])
+            m6_z_with_well(x, bottom_slot_y_ext, true);
+        for (y = brace_bolts[1])
+            m6_z_with_well(bottom_slot_y_ext, y, false);
+    }
+}
+
+module
+bottom_mid_support_x(center, reach)
+{
+    pad = [
+        center - gap_bolt - m6_nut_flat / 2 - margin,
+        center + gap_bolt + m6_nut_flat / 2 +
+        margin
+    ];
+    origin = [ center - post / 2, reach ];
+    difference()
+    {
+        post_on_base()
+        {
+            offset(r = corner_r, $fn = 64) offset(delta = -corner_r) hull()
+            {
+                bottom_pad_x_2d(pad[0], pad[1]);
+                translate(origin) square(post);
+            }
+            post_2d(origin);
+        }
+        bottom_bend_relief_x(pad[0] - 1, pad[1] + 1);
+    }
+}
+
+module
+bottom_shelf_frame_mid_front()
+{
+    center = rack[0] / 2;
+    difference()
+    {
+        bottom_mid_support_x(center, case_min[1] + post_inset);
+        for (s = [ -1, 1 ])
+            m6_z_with_well(center + s * gap_bolt, bottom_slot_y_ext, true);
+    }
+}
+
+module
+bottom_shelf_frame_mid_side()
+{
+    center = rack[1] / 2;
+    difference()
+    {
+        mirror([ 1, -1, 0 ])
+            bottom_mid_support_x(center, case_min[0] + post_inset);
+        for (s = [ -1, 1 ])
+            m6_z_with_well(bottom_slot_y_ext, center + s * gap_bolt, false);
+    }
 }
 
 // --- 組立表示（確認用・印刷しない） ---
@@ -334,7 +488,6 @@ module
 column_stub_mock()
 {
     col = 29.2;
-    col_t = 2;
     stub_z0 = 0.5;
     stub_h = 110;
     translate([ -0.01, -0.01, 0 ]) difference()
@@ -356,23 +509,24 @@ column_stub_mock()
     }
 }
 
-// 30cm材 1本分のモック。X 方向が長さ、Y = 0.01 が外面、Z = 0 が下面。
+// 30cm材 1本分のモック。X 方向が長さ、Y = -2.0 が外面（柱外面とツライチ）、Z =
+// 0 が下面。
 module
 angle_bar_mock()
 {
     len = shelf_frame_angle_len();
     difference()
     {
-        translate([ 0, 0.01, 0 ]) union()
+        translate([ 0, -col_t + 0.01, 0 ]) union()
         {
             cube([ len, angle_t - 0.02, angle ]);
-            cube([ len, angle - 0.02, angle_t ]);
+            cube([ len, angle - 0.02, angle_t - 0.01 ]);
         }
         for (i = [0:5]) {
             sx = len / 2 + (i - 2.5) * 50;
-            translate([ sx, -1, outer_slot_z ]) rotate([ -90, 0, 0 ])
+            translate([ sx, -col_t - 1, outer_slot_z ]) rotate([ -90, 0, 0 ])
                 linear_extrude(4) stadium_2d(30, 7);
-            translate([ sx, angle - 7.7 - 3.5, -1 ]) linear_extrude(4)
+            translate([ sx, bottom_slot_y_ext, -1 ]) linear_extrude(4)
                 stadium_2d(30, 7);
         }
     }
@@ -384,11 +538,8 @@ rubber_foot_mock()
 {
     translate([ m8_center, m8_center, 0 ])
     {
-        // ゴム足本体（座面 Z = 2.3 から 0.01mm 下）
         translate([ 0, 0, base_z - 18.01 ]) cylinder(d = 36, h = 18, $fn = 48);
-        // M8 おねじ軸（φ8、通し穴 φ8.4 の中を通る）
         translate([ 0, 0, base_z - 0.01 ]) cylinder(d = 8, h = 25, $fn = 36);
-        // M8 六角ナット（AF13×6.5、座面 Z = 11.5 から 0.01mm 上）
         translate([ 0, 0, m8_seat_z + 0.01 ]) rotate([ 0, 0, 15 ])
             nut_trap(13, 6.5, center = false);
     }
@@ -399,16 +550,16 @@ module
 corner_bolts_mock()
 {
     for (z = [ lower_m6_z, upper_m6_z ]) {
-        translate([ column_slot, -2.02, z ]) rotate([ 90, 0, 0 ])
+        translate([ column_slot, -col_t - 0.02, z ]) rotate([ 90, 0, 0 ])
             cylinder(d = 10 / cos(30), h = 4, $fn = 6);
-        translate([ -2.02, column_slot, z ]) rotate([ 0, -90, 0 ])
+        translate([ -col_t - 0.02, column_slot, z ]) rotate([ 0, -90, 0 ])
             cylinder(d = 10 / cos(30), h = 4, $fn = 6);
     }
     for (x = corner_bolts[0])
-        translate([ x, -0.01, outer_slot_z ]) rotate([ 90, 0, 0 ])
+        translate([ x, -col_t - 0.01, outer_slot_z ]) rotate([ 90, 0, 0 ])
             cylinder(d = 10 / cos(30), h = 3, $fn = 6);
     for (y = corner_bolts[1])
-        translate([ -0.01, y, outer_slot_z ]) rotate([ 0, -90, 0 ])
+        translate([ -col_t - 0.01, y, outer_slot_z ]) rotate([ 0, -90, 0 ])
             cylinder(d = 10 / cos(30), h = 3, $fn = 6);
 }
 
@@ -422,14 +573,27 @@ place_4_corners()
 }
 
 // 最下層の組立表示（確認用・印刷しない）。
-// primary = 新設の最下層コーナー×4（L×2・R×2）、
-// secondary = 柱下端・30cm材×4・既存筋交い/辺の支え・M8ゴム足・ボルト頭。
+// primary = 最下層専用樹脂パーツ全12点（コーナー×4・筋交い×4・辺の支え×4）、
+// secondary = 柱下端×4・-2mm外出し30cm材×4・M8ゴム足×4・ボルト頭。
 module
 bottom_shelf_frame_assembly(material = "all")
 {
     angle_len = shelf_frame_angle_len();
     if (material == "all" || material == "primary")
-        color("white") place_4_corners() bottom_shelf_frame_corner();
+        color("white")
+        {
+            place_4_corners()
+            {
+                bottom_shelf_frame_corner();
+                bottom_shelf_frame_brace();
+            }
+            for (my = [ 0, 1 ])
+                translate([ 0, my * rack[1], 0 ]) mirror([ 0, my, 0 ])
+                    bottom_shelf_frame_mid_front();
+            for (mx = [ 0, 1 ])
+                translate([ mx * rack[0], 0, 0 ]) mirror([ mx, 0, 0 ])
+                    bottom_shelf_frame_mid_side();
+        }
 
     if (material == "all" || material == "secondary")
         color("dimgray")
@@ -439,23 +603,14 @@ bottom_shelf_frame_assembly(material = "all")
                 column_stub_mock();
                 rubber_foot_mock();
                 corner_bolts_mock();
-                shelf_frame_brace();
             }
-            for (my = [ 0, 1 ]) {
+            for (my = [ 0, 1 ])
                 translate([ 0, my * rack[1], 0 ]) mirror([ 0, my, 0 ])
-                {
                     translate([ (rack[0] - angle_len) / 2, 0, 0 ])
                         angle_bar_mock();
-                    shelf_frame_mid_front();
-                }
-            }
-            for (mx = [ 0, 1 ]) {
+            for (mx = [ 0, 1 ])
                 translate([ mx * rack[0], 0, 0 ]) mirror([ mx, 0, 0 ])
-                {
                     translate([ 0, (rack[1] + angle_len) / 2, 0 ])
                         rotate([ 0, 0, -90 ]) angle_bar_mock();
-                    shelf_frame_mid_side();
-                }
-            }
         }
 }
